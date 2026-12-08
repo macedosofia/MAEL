@@ -23,4 +23,6 @@ void applyDamage(Character& character, int damage);
 
 void recoverEnergy(Character& character, int qntEnergy, int maxEnergy);
 
+bool processLifeLoss(Character& character, int maxEnergy);
+
 #endif

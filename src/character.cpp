@@ -74,3 +74,18 @@ void recoverEnergy(Character& character, int qntEnergy, int maxEnergy) {
         character.energy += qntEnergy;
     }
 }
+
+bool processLifeLoss(Character& character, int maxEnergy) {
+    if (character.energy > 0 || character.lives <= 0 || maxEnergy <= 0) {
+        return false;
+    }
+
+    character.lives -= 1;
+
+    if (character.lives > 0) {
+        character.energy = maxEnergy;
+    }
+
+    return true;
+}
+
