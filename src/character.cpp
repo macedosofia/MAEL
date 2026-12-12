@@ -89,3 +89,10 @@ bool processLifeLoss(Character& character, int maxEnergy) {
     return true;
 }
 
+void addPoints(Character& character, int points) {
+    if (points <= 0) {
+        return;
+    }
+
+    character.points += points;
+}

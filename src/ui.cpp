@@ -45,3 +45,10 @@ void drawLivesIndicator(int lives, int x, int y) {
 void drawGameOverMessage(int x, int y) {
     DrawText("FIM DE JOGO", x, y, 24, RED);
 }
+
+void drawPointsIndicator(int points, int x, int y) {
+    DrawText("PONTOS", x, y, 18, LIGHTGRAY);
+
+    DrawText(TextFormat("%d", points),
+             x, y + 30, 20, RAYWHITE);
+}

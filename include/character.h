@@ -25,4 +25,6 @@ void recoverEnergy(Character& character, int qntEnergy, int maxEnergy);
 
 bool processLifeLoss(Character& character, int maxEnergy);
 
+void addPoints(Character& character, int points);
+
 #endif

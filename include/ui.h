@@ -13,4 +13,6 @@ void drawLivesIndicator(int lives, int x, int y);
 
 void drawGameOverMessage(int x, int y);
 
+void drawPointsIndicator(int points, int x, int y);
+
 #endif

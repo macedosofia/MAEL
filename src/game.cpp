@@ -9,6 +9,13 @@
 
 #include <iostream>
 
+enum class GameState {
+    Playing,
+    PhaseCompleted,
+    GameOver,
+    Victory
+};
+
 int runGame() {
     constexpr int TILE_SIZE = 20;
     constexpr int PANEL_WIDTH = 200;
@@ -25,16 +32,16 @@ int runGame() {
     Map map{};
 
     if (!loadMap("data/fase1.txt", map)) {
-        std::cerr << "Error loading map!" << std::endl;
+        std::cerr << "Erro ao carregar o mapa!" << std::endl;
         return 1;
     }
 
-    std::cout << "Map loaded successfully!" << std::endl;
+    std::cout << "Mapa carregado com sucesso!" << std::endl;
 
     Character mael{START_ROW, START_COL, MAX_ENERGY, 3, 0};
 
     if (!isValidStartingPosition(mael, map)) {
-        std::cerr << "Invalid starting position!" << std::endl;
+        std::cerr << "Posição inicial inválida!" << std::endl;
         return 1;
     }
 
@@ -42,12 +49,10 @@ int runGame() {
 
     SetTargetFPS(60);
 
-    bool levelCompleted = false;
-
-    bool gameOver = false;
+    GameState gameState = GameState::Playing;
 
     while (!WindowShouldClose()) {
-        if (!levelCompleted && !gameOver) {
+        if (gameState == GameState::Playing) {
             updateCharacter(mael, map);
 
             if (processLifeLoss(mael, MAX_ENERGY)) {
@@ -55,11 +60,12 @@ int runGame() {
                     mael.row = START_ROW;
                     mael.col = START_COL;
                 } else {
-                    gameOver = true;
+                    gameState = GameState::GameOver;
                 }
             }
-            if (!gameOver && isExit(map, mael.row, mael.col)) {
-                levelCompleted = true;
+
+            if (gameState == GameState::Playing && isExit(map, mael.row, mael.col)) {
+                gameState = GameState::PhaseCompleted;
             }
         }
 
@@ -76,9 +82,11 @@ int runGame() {
 
         drawLivesIndicator(mael.lives, mapWidth + 20, 240);
 
-        if (gameOver) {
+        drawPointsIndicator(mael.points, mapWidth + 20, 330);
+
+        if (gameState == GameState::GameOver) {
             drawGameOverMessage(mapWidth + 20, windowHeight / 2);
-        } else if (levelCompleted) {
+        } else if (gameState == GameState::PhaseCompleted) {
             drawLevelCompletedMessage(mapWidth + 20, windowHeight / 2);
         }
 
