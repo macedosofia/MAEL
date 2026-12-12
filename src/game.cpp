@@ -80,12 +80,7 @@ int runGame() {
 
             if (gameState == GameState::Playing &&
                 isExit(map, mael.row, mael.col)) {
-
-                if (currentLevel == TOTAL_LEVELS) {
-                    gameState = GameState::Victory;
-                } else {
-                    gameState = GameState::PhaseCompleted;
-                }
+                    gameState = getLevelCompletionState(currentLevel, TOTAL_LEVELS);
             }
         }
         else if (gameState == GameState::PhaseCompleted) {

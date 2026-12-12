@@ -7,3 +7,11 @@ void resetLevel(Map& map, const Map& initialMap,
     character.row = startRow;
     character.col = startCol;
 }
+
+GameState getLevelCompletionState(int currentLevel, int totalLevels) {
+    if (currentLevel == totalLevels) {
+        return GameState::Victory;
+    }
+
+    return GameState::PhaseCompleted;
+}

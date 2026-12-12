@@ -25,11 +25,22 @@ void testResetLevel() {
     assert(mael.lives == 2);
     assert(mael.points == 150);
 
-    std::cout << "Teste de reinicio da fase aprovado!" << std::endl;
+    std::cout << "Teste de reinício da fase aprovado!" << std::endl;
+}
+
+void testLevelCompletionState() {
+    assert(getLevelCompletionState(1, 3) == GameState::PhaseCompleted);
+
+    assert(getLevelCompletionState(2, 3) == GameState::PhaseCompleted);
+
+    assert(getLevelCompletionState(3, 3) == GameState::Victory);
+
+    std::cout << "Teste de conclusão de fases aprovado!" << std::endl;
 }
 
 int main() {
     testResetLevel();
+    testLevelCompletionState();
 
     return 0;
 }
