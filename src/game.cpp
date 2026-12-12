@@ -21,6 +21,7 @@ int runGame() {
     const int windowHeight = ROWS * TILE_SIZE;
 
     constexpr int MAX_ENERGY = 100;
+    constexpr int ELETRIC_DAMAGE = 20;
 
     Map map{};
 
@@ -44,9 +45,14 @@ int runGame() {
 
     bool levelCompleted = false;
     bool new_move = false;
-
+    int frame = 0;
 
     while (!WindowShouldClose()) {
+        frame++;
+        if(frame > 60){
+            frame = 0;
+        }
+
         if (!levelCompleted) {
             if (mael.energy <= 0) {
                 if(processLifeLoss(mael, MAX_ENERGY)){
@@ -60,8 +66,8 @@ int runGame() {
             if (isExit(map, mael.row, mael.col)) {
                 levelCompleted = true;
             }
-            if (isEletricCamp(map, mael.row, mael.col) && new_move){
-                applyDamage(mael, 25);
+            if (isEletricCamp(map, mael.row, mael.col) && (frame == 0 || new_move)){
+                applyDamage(mael, ELETRIC_DAMAGE);
             }
             new_move = false;
         }
