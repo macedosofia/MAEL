@@ -3,7 +3,7 @@
 
 void drawSidePanel(int x, int y,
     int width, int height,
-    int levelNumber, const char* levelName);
+    int levelNumber, const char* levelName, int& energy, int& lives);
 
 void drawLevelCompletedMessage(int x, int y);
 

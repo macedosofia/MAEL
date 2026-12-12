@@ -29,7 +29,7 @@ int runGame() {
 
     std::cout << "Map loaded successfully!" << std::endl;
 
-    Character mael{START_ROW, START_COL, 100, 3, 0};
+    Character mael{START_ROW, START_COL, 100, 3, 0, 'w'};
 
     if (!isValidStartingPosition(mael, map)) {
         std::cerr << "Invalid starting position!" << std::endl;
@@ -41,14 +41,24 @@ int runGame() {
     SetTargetFPS(60);
 
     bool levelCompleted = false;
+    bool new_move = false;
+
 
     while (!WindowShouldClose()) {
         if (!levelCompleted) {
-            updateCharacter(mael, map);
+            if (mael.energy <= 0) {
+                zeroEnergy(mael, map, START_COL, START_ROW);
+            }else{
+                updateCharacter(mael, map, new_move);
+            }
 
             if (isExit(map, mael.row, mael.col)) {
                 levelCompleted = true;
             }
+            if (isEletricCamp(map, mael.row, mael.col) && new_move){
+                mael.energy = mael.energy - 25;
+            }
+            new_move = false;
         }
 
         BeginDrawing();
@@ -58,7 +68,7 @@ int runGame() {
         drawMap(map, TILE_SIZE, 0, 0);
         drawCharacter(mael, TILE_SIZE, 0, 0);
 
-        drawSidePanel(mapWidth, 0, PANEL_WIDTH, windowHeight, 1, "O DESPERTAR");
+        drawSidePanel(mapWidth, 0, PANEL_WIDTH, windowHeight, 1, "O DESPERTAR", mael.energy, mael.lives);
 
         if (levelCompleted) {
             drawLevelCompletedMessage(mapWidth + 20, windowHeight / 2);
