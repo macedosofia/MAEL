@@ -44,11 +44,21 @@ int runGame() {
 
     bool levelCompleted = false;
 
+    bool gameOver = false;
+
     while (!WindowShouldClose()) {
-        if (!levelCompleted) {
+        if (!levelCompleted && !gameOver) {
             updateCharacter(mael, map);
 
-            if (isExit(map, mael.row, mael.col)) {
+            if (processLifeLoss(mael, MAX_ENERGY)) {
+                if (mael.lives > 0) {
+                    mael.row = START_ROW;
+                    mael.col = START_COL;
+                } else {
+                    gameOver = true;
+                }
+            }
+            if (!gameOver && isExit(map, mael.row, mael.col)) {
                 levelCompleted = true;
             }
         }
@@ -64,7 +74,11 @@ int runGame() {
 
         drawEnergyIndicator(mael.energy, MAX_ENERGY, mapWidth + 20, 140);
 
-        if (levelCompleted) {
+        drawLivesIndicator(mael.lives, mapWidth + 20, 240);
+
+        if (gameOver) {
+            drawGameOverMessage(mapWidth + 20, windowHeight / 2);
+        } else if (levelCompleted) {
             drawLevelCompletedMessage(mapWidth + 20, windowHeight / 2);
         }
 

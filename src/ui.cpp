@@ -34,3 +34,14 @@ void drawEnergyIndicator(int energy, int maxEnergy, int x, int y) {
 
     DrawRectangle(x, y + 60, filledWidth, barHeight, GREEN);
 }
+
+void drawLivesIndicator(int lives, int x, int y) {
+    DrawText("VIDAS", x, y, 18, LIGHTGRAY);
+
+    DrawText(TextFormat("%d", lives),
+             x, y + 30, 20, RAYWHITE);
+}
+
+void drawGameOverMessage(int x, int y) {
+    DrawText("FIM DE JOGO", x, y, 24, RED);
+}

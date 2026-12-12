@@ -9,4 +9,8 @@ void drawLevelCompletedMessage(int x, int y);
 
 void drawEnergyIndicator(int energy, int maxEnergy, int x, int y);
 
+void drawLivesIndicator(int lives, int x, int y);
+
+void drawGameOverMessage(int x, int y);
+
 #endif
