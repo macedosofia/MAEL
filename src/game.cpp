@@ -88,6 +88,8 @@ int runGame() {
             drawGameOverMessage(mapWidth + 20, windowHeight / 2);
         } else if (gameState == GameState::PhaseCompleted) {
             drawLevelCompletedMessage(mapWidth + 20, windowHeight / 2);
+        } else if (gameState == GameState::Victory) {
+            drawVictoryMessage(mapWidth + 20, windowHeight / 2);
         }
 
         EndDrawing();

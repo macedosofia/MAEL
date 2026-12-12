@@ -52,3 +52,7 @@ void drawPointsIndicator(int points, int x, int y) {
     DrawText(TextFormat("%d", points),
              x, y + 30, 20, RAYWHITE);
 }
+
+void drawVictoryMessage(int x, int y) {
+    DrawText("VITÓRIA!", x, y, 24, GOLD);
+}
