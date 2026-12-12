@@ -26,6 +26,7 @@ add_executable(MAEL
     src/map.cpp
     src/map_renderer.cpp
     src/character.cpp
+    src/level_manager.cpp
     src/ui.cpp
 )
 

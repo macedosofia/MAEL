@@ -35,3 +35,13 @@ target_include_directories(test_character_points PRIVATE ../include)
 target_link_libraries(test_character_points PRIVATE raylib)
 
 add_test(NAME character_points COMMAND test_character_points)
+
+
+add_executable(test_level_reset
+    test_level_reset.cpp
+    ../src/level_manager.cpp
+)
+
+target_include_directories(test_level_reset PRIVATE ../include)
+
+add_test(NAME level_reset COMMAND test_level_reset)

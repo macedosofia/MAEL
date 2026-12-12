@@ -1,5 +1,7 @@
 #include "game.h"
 
+#include "game_state.h"
+#include "level_manager.h"
 #include "map.h"
 #include "map_renderer.h"
 #include "character.h"
@@ -9,13 +11,6 @@
 
 #include <iostream>
 
-enum class GameState {
-    Playing,
-    PhaseCompleted,
-    GameOver,
-    Victory
-};
-
 int runGame() {
     constexpr int TILE_SIZE = 20;
     constexpr int PANEL_WIDTH = 200;
@@ -23,20 +18,40 @@ int runGame() {
     constexpr int START_ROW = 1;
     constexpr int START_COL = 1;
 
+    constexpr int MAX_ENERGY = 100;
+    constexpr int TOTAL_LEVELS = 3;
+
     const int mapWidth = COLS * TILE_SIZE;
     const int windowWidth = mapWidth + PANEL_WIDTH;
     const int windowHeight = ROWS * TILE_SIZE;
 
-    constexpr int MAX_ENERGY = 100;
+    const int messageX = mapWidth + 20;
+    const int messageY = windowHeight - 160;
+
+    const char* levelFiles[TOTAL_LEVELS] = {
+        "data/fase1.txt",
+        "data/fase2.txt",
+        "data/fase3.txt"
+    };
+
+    const char* levelNames[TOTAL_LEVELS] = {
+        "O DESPERTAR",
+        "FASE 2 - TESTE",
+        "FASE 3 - TESTE"
+    };
+
+    int currentLevel = 1;
 
     Map map{};
 
-    if (!loadMap("data/fase1.txt", map)) {
+    if (!loadMap(levelFiles[currentLevel - 1], map)) {
         std::cerr << "Erro ao carregar o mapa!" << std::endl;
         return 1;
     }
 
     std::cout << "Mapa carregado com sucesso!" << std::endl;
+
+    Map initialLevelMap = map;
 
     Character mael{START_ROW, START_COL, MAX_ENERGY, 3, 0};
 
@@ -57,15 +72,61 @@ int runGame() {
 
             if (processLifeLoss(mael, MAX_ENERGY)) {
                 if (mael.lives > 0) {
-                    mael.row = START_ROW;
-                    mael.col = START_COL;
+                    resetLevel(map, initialLevelMap, mael, START_ROW, START_COL);
                 } else {
                     gameState = GameState::GameOver;
                 }
             }
 
-            if (gameState == GameState::Playing && isExit(map, mael.row, mael.col)) {
-                gameState = GameState::PhaseCompleted;
+            if (gameState == GameState::Playing &&
+                isExit(map, mael.row, mael.col)) {
+
+                if (currentLevel == TOTAL_LEVELS) {
+                    gameState = GameState::Victory;
+                } else {
+                    gameState = GameState::PhaseCompleted;
+                }
+            }
+        }
+        else if (gameState == GameState::PhaseCompleted) {
+            if (IsKeyPressed(KEY_ENTER)) {
+                int nextLevel = currentLevel + 1;
+
+                Map nextMap{};
+
+                if (!loadMap(levelFiles[nextLevel - 1], nextMap)) {
+                    std::cerr << "Erro ao carregar a próxima fase!"
+                              << std::endl;
+
+                    CloseWindow();
+                    return 1;
+                }
+
+                Character nextCharacter = mael;
+
+                nextCharacter.row = START_ROW;
+                nextCharacter.col = START_COL;
+
+                if (!isValidStartingPosition(nextCharacter, nextMap)) {
+                    std::cerr << "Posição inicial inválida na fase "
+                              << nextLevel << "!" << std::endl;
+
+                    CloseWindow();
+                    return 1;
+                }
+
+                currentLevel = nextLevel;
+
+                map = nextMap;
+                initialLevelMap = nextMap;
+
+                mael.row = START_ROW;
+                mael.col = START_COL;
+
+                gameState = GameState::Playing;
+
+                std::cout << "Fase " << currentLevel
+                          << " carregada com sucesso!" << std::endl;
             }
         }
 
@@ -76,20 +137,50 @@ int runGame() {
         drawMap(map, TILE_SIZE, 0, 0);
         drawCharacter(mael, TILE_SIZE, 0, 0);
 
-        drawSidePanel(mapWidth, 0, PANEL_WIDTH, windowHeight, 1, "O DESPERTAR");
+        drawSidePanel(
+            mapWidth,
+            0,
+            PANEL_WIDTH,
+            windowHeight,
+            currentLevel,
+            levelNames[currentLevel - 1]
+        );
 
-        drawEnergyIndicator(mael.energy, MAX_ENERGY, mapWidth + 20, 140);
+        drawEnergyIndicator(
+            mael.energy,
+            MAX_ENERGY,
+            mapWidth + 20,
+            140
+        );
 
-        drawLivesIndicator(mael.lives, mapWidth + 20, 240);
+        drawLivesIndicator(
+            mael.lives,
+            mapWidth + 20,
+            240
+        );
 
-        drawPointsIndicator(mael.points, mapWidth + 20, 330);
+        drawPointsIndicator(
+            mael.points,
+            mapWidth + 20,
+            330
+        );
 
         if (gameState == GameState::GameOver) {
-            drawGameOverMessage(mapWidth + 20, windowHeight / 2);
-        } else if (gameState == GameState::PhaseCompleted) {
-            drawLevelCompletedMessage(mapWidth + 20, windowHeight / 2);
-        } else if (gameState == GameState::Victory) {
-            drawVictoryMessage(mapWidth + 20, windowHeight / 2);
+            drawGameOverMessage(messageX, messageY);
+        }
+        else if (gameState == GameState::PhaseCompleted) {
+            drawLevelCompletedMessage(messageX, messageY);
+
+            DrawText(
+                "ENTER: proxima fase",
+                messageX,
+                messageY + 35,
+                14,
+                LIGHTGRAY
+            );
+        }
+        else if (gameState == GameState::Victory) {
+            drawVictoryMessage(messageX, messageY);
         }
 
         EndDrawing();
