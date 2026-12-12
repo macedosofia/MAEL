@@ -56,9 +56,44 @@ void updateCharacter(Character& character, const Map& map, bool& moved) {
     }
 }
 
-void zeroEnergy(Character& character, const Map& map, int col, int row){
+void applyDamage(Character& character, int damage) {
+    if (damage <= 0) {
+        return;
+    }
+
+    if (damage >= character.energy) {
+        character.energy = 0;
+    } else {
+        character.energy -= damage;
+    }
+}
+
+void recoverEnergy(Character& character, int qntEnergy, int maxEnergy) {
+    if (qntEnergy <= 0 || maxEnergy <= 0) {
+        return;
+    }
+
+    if (character.energy >= maxEnergy) {
+        return;
+    }
+
+    if (qntEnergy >= maxEnergy - character.energy) {
+        character.energy = maxEnergy;
+    } else {
+        character.energy += qntEnergy;
+    }
+}
+
+bool processLifeLoss(Character& character, int maxEnergy) {
+    if (character.energy > 0 || character.lives <= 0 || maxEnergy <= 0) {
+        return false;
+    }
+
     character.lives -= 1;
-    character.energy = 100;
-    character.row = row;
-    character.col = col;
+
+    if (character.lives > 0) {
+        character.energy = maxEnergy;
+    }
+
+    return true;
 }

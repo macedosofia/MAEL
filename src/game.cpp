@@ -20,6 +20,8 @@ int runGame() {
     const int windowWidth = mapWidth + PANEL_WIDTH;
     const int windowHeight = ROWS * TILE_SIZE;
 
+    constexpr int MAX_ENERGY = 100;
+
     Map map{};
 
     if (!loadMap("data/fase1.txt", map)) {
@@ -29,7 +31,7 @@ int runGame() {
 
     std::cout << "Map loaded successfully!" << std::endl;
 
-    Character mael{START_ROW, START_COL, 100, 3, 0, 'w'};
+    Character mael{START_ROW, START_COL, MAX_ENERGY, 3, 0, 'w'};
 
     if (!isValidStartingPosition(mael, map)) {
         std::cerr << "Invalid starting position!" << std::endl;
@@ -47,7 +49,10 @@ int runGame() {
     while (!WindowShouldClose()) {
         if (!levelCompleted) {
             if (mael.energy <= 0) {
-                zeroEnergy(mael, map, START_COL, START_ROW);
+                if(processLifeLoss(mael, MAX_ENERGY)){
+                    mael.col = START_COL;
+                    mael.row = START_ROW;
+                }
             }else{
                 updateCharacter(mael, map, new_move);
             }
@@ -56,7 +61,7 @@ int runGame() {
                 levelCompleted = true;
             }
             if (isEletricCamp(map, mael.row, mael.col) && new_move){
-                mael.energy = mael.energy - 25;
+                applyDamage(mael, 25);
             }
             new_move = false;
         }
@@ -68,8 +73,9 @@ int runGame() {
         drawMap(map, TILE_SIZE, 0, 0);
         drawCharacter(mael, TILE_SIZE, 0, 0);
 
-        drawSidePanel(mapWidth, 0, PANEL_WIDTH, windowHeight, 1, "O DESPERTAR", mael.energy, mael.lives);
+        drawSidePanel(mapWidth, 0, PANEL_WIDTH, windowHeight, 1, "O DESPERTAR",  mael.energy, mael.lives);
 
+        drawEnergyIndicator(mael.energy, MAX_ENERGY, mapWidth + 20, 140);
         if (levelCompleted) {
             drawLevelCompletedMessage(mapWidth + 20, windowHeight / 2);
         }
