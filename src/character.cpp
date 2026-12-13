@@ -20,9 +20,12 @@ void drawCharacter(const Character& character, int tileSize, int offsetX, int of
     DrawRectangle(x, y, size, size, SKYBLUE);
 }
 
-void moveCharacter(Character& character, const Map& map, int deltaRow, int deltaCol) {
+void moveCharacter(Character& character, const Map& map,
+                   int deltaRow, int deltaCol, char direction) {
     int newRow = character.row + deltaRow;
     int newCol = character.col + deltaCol;
+
+    character.direction = direction;
 
     if (!isWalkable(map, newRow, newCol)) {
         return;
@@ -32,19 +35,24 @@ void moveCharacter(Character& character, const Map& map, int deltaRow, int delta
     character.col = newCol;
 }
 
-void updateCharacter(Character& character, const Map& map) {
+void updateCharacter(Character& character, const Map& map, bool& moved) {
+    int previousRow = character.row;
+    int previousCol = character.col;
+
     if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) {
-        moveCharacter(character, map, -1, 0);
+        moveCharacter(character, map, -1, 0, 'w');
     }
     else if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN)) {
-        moveCharacter(character, map, 1, 0);
+        moveCharacter(character, map, 1, 0, 's');
     }
     else if (IsKeyPressed(KEY_A) || IsKeyPressed(KEY_LEFT)) {
-        moveCharacter(character, map, 0, -1);
+        moveCharacter(character, map, 0, -1, 'a');
     }
     else if (IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT)) {
-        moveCharacter(character, map, 0, 1);
+        moveCharacter(character, map, 0, 1, 'd');
     }
+
+    moved = character.row != previousRow || character.col != previousCol;
 }
 
 void applyDamage(Character& character, int damage) {

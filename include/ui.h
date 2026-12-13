@@ -2,8 +2,8 @@
 #define UI_H
 
 void drawSidePanel(int x, int y,
-    int width, int height,
-    int levelNumber, const char* levelName);
+                   int width, int height,
+                   int levelNumber, const char* levelName);
 
 void drawLevelCompletedMessage(int x, int y);
 
