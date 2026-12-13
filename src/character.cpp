@@ -1,6 +1,5 @@
 #include "character.h"
 #include "raylib.h"
-#include <iostream>
 
 bool isValidStartingPosition(const Character& character, const Map& map) {
     if (!isInsideMap(character.row, character.col)) {
@@ -21,13 +20,12 @@ void drawCharacter(const Character& character, int tileSize, int offsetX, int of
     DrawRectangle(x, y, size, size, SKYBLUE);
 }
 
-void moveCharacter(Character& character, const Map& map, int deltaRow, int deltaCol, char direction) {
+void moveCharacter(Character& character, const Map& map,
+                   int deltaRow, int deltaCol, char direction) {
     int newRow = character.row + deltaRow;
     int newCol = character.col + deltaCol;
-    character.direction = direction;
 
-    std::system("cls"); //DEBUG
-    std::cout << "Energy =" << character.energy; //DEBUG
+    character.direction = direction;
 
     if (!isWalkable(map, newRow, newCol)) {
         return;
@@ -38,22 +36,23 @@ void moveCharacter(Character& character, const Map& map, int deltaRow, int delta
 }
 
 void updateCharacter(Character& character, const Map& map, bool& moved) {
+    int previousRow = character.row;
+    int previousCol = character.col;
+
     if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) {
         moveCharacter(character, map, -1, 0, 'w');
-        moved = true;
     }
     else if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN)) {
         moveCharacter(character, map, 1, 0, 's');
-        moved = true;
     }
     else if (IsKeyPressed(KEY_A) || IsKeyPressed(KEY_LEFT)) {
         moveCharacter(character, map, 0, -1, 'a');
-        moved = true;
     }
     else if (IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT)) {
         moveCharacter(character, map, 0, 1, 'd');
-        moved = true;
     }
+
+    moved = character.row != previousRow || character.col != previousCol;
 }
 
 void applyDamage(Character& character, int damage) {
@@ -96,4 +95,12 @@ bool processLifeLoss(Character& character, int maxEnergy) {
     }
 
     return true;
+}
+
+void addPoints(Character& character, int points) {
+    if (points <= 0) {
+        return;
+    }
+
+    character.points += points;
 }
