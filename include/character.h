@@ -10,6 +10,7 @@ struct Character {
     int lives;
     int points;
     char direction;
+    char status; // n = normal c = confused
 };
 
 bool isValidStartingPosition(const Character& character, const Map& map);
@@ -21,6 +22,8 @@ void moveCharacter(Character& character, const Map& map, int deltaRow, int delta
 void updateCharacter(Character& character, Map& map, bool& moved);
 
 void applyDamage(Character& character, int damage);
+
+void applyConfusion(Character& character);
 
 void recoverEnergy(Character& character, int qntEnergy, int maxEnergy);
 

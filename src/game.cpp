@@ -22,6 +22,8 @@ int runGame() {
 
     constexpr int MAX_ENERGY = 100;
     constexpr int ELECTRIC_DAMAGE = 20;
+    constexpr int GAS_DAMAGE = 10;
+    constexpr int GAS_TIME = 5;
     constexpr int TOTAL_LEVELS = 3;
 
     const int mapWidth = COLS * TILE_SIZE;
@@ -57,7 +59,7 @@ int runGame() {
 
     Map initialLevelMap = map;
 
-    Character mael{START_ROW, START_COL, MAX_ENERGY, 3, 0, 'w'};
+    Character mael{START_ROW, START_COL, MAX_ENERGY, 3, 0, 'w', 'n'};
 
     if (!isValidStartingPosition(mael, map)) {
         std::cerr << "Posição inicial inválida!" << std::endl;
@@ -77,6 +79,8 @@ int runGame() {
     GameState gameState = GameState::Playing;
 
     int frame = 0;
+    int seconds = 0;
+    int delta_sec;
 
     // ESC volta ao menu; fechar a janela (X) encerra o programa
     while (!WindowShouldClose() && !IsKeyPressed(KEY_ESCAPE)) {
@@ -84,6 +88,11 @@ int runGame() {
 
         if (frame >= 60) {
             frame = 0;
+            seconds++;
+        }
+        if(seconds - delta_sec == 10){
+            mael.status = 'n';
+            delta_sec = 0;
         }
 
         if (gameState == GameState::Playing) {
@@ -97,6 +106,12 @@ int runGame() {
                 isEletricCamp(map, mael.row, mael.col) &&
                 (moved || frame == 0)) {
                 applyDamage(mael, ELECTRIC_DAMAGE);
+            }
+
+            if(isGasLeak(map, mael.row, mael.col) && (moved || frame == 0)){
+                applyDamage(mael, GAS_DAMAGE);
+                delta_sec = seconds;
+                applyConfusion(mael);
             }
 
             if (processLifeLoss(mael, MAX_ENERGY)) {

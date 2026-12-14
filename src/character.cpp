@@ -39,20 +39,39 @@ void updateCharacter(Character& character, Map& map, bool& moved) {
     int previousRow = character.row;
     int previousCol = character.col;
 
-    if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) {
-        moveCharacter(character, map, -1, 0, 'w');
+    if(character.status == 'n'){
+        if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) {
+            moveCharacter(character, map, -1, 0, 'w');
+        }
+        else if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN)) {
+            moveCharacter(character, map, 1, 0, 's');
+        }
+        else if (IsKeyPressed(KEY_A) || IsKeyPressed(KEY_LEFT)) {
+            moveCharacter(character, map, 0, -1, 'a');
+        }
+        else if (IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT)) {
+            moveCharacter(character, map, 0, 1, 'd');
+        }
+        else if (IsKeyPressed(KEY_E) || IsKeyPressed(KEY_Z)) {
+            interact(map, character);
+        }
     }
-    else if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN)) {
-        moveCharacter(character, map, 1, 0, 's');
-    }
-    else if (IsKeyPressed(KEY_A) || IsKeyPressed(KEY_LEFT)) {
-        moveCharacter(character, map, 0, -1, 'a');
-    }
-    else if (IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT)) {
-        moveCharacter(character, map, 0, 1, 'd');
-    }
-    else if (IsKeyPressed(KEY_E) || IsKeyPressed(KEY_Z)) {
-        interact(map, character);
+    else if(character.status == 'c'){
+        if (IsKeyPressed(KEY_W) || IsKeyPressed(KEY_UP)) {
+            moveCharacter(character, map, 1, 0, 's');
+        }
+        else if (IsKeyPressed(KEY_S) || IsKeyPressed(KEY_DOWN)) {
+            moveCharacter(character, map, -1, 0, 'w');
+        }
+        else if (IsKeyPressed(KEY_A) || IsKeyPressed(KEY_LEFT)) {
+            moveCharacter(character, map, 0, 1, 'd');
+        }
+        else if (IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT)) {
+            moveCharacter(character, map, 0, -1, 'a');
+        }
+        else if (IsKeyPressed(KEY_E) || IsKeyPressed(KEY_Z)) {
+            interact(map, character);
+        }
     }
 
     moved = character.row != previousRow || character.col != previousCol;
@@ -68,6 +87,10 @@ void applyDamage(Character& character, int damage) {
     } else {
         character.energy -= damage;
     }
+}
+
+void applyConfusion(Character& character){
+    character.status = 'c';
 }
 
 void recoverEnergy(Character& character, int qntEnergy, int maxEnergy) {

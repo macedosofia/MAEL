@@ -86,6 +86,14 @@ bool isEletricCamp(const Map& map, int row, int col){
     return map.cells[row][col] == TILE_ELETRIC;
 }
 
+bool isGasLeak(const Map& map, int row, int col){
+    if(!isInsideMap(row, col)){
+        return false;
+    }
+
+    return map.cells[row][col] == TILE_GAS;
+}
+
 //usar a coordenada que o interaction usar
 bool isRecoveryStation(const Map& map, int row, int col){
     if(!isInsideMap(row, col)){
