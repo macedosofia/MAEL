@@ -220,6 +220,172 @@ void testMultiplePatrolEnemies() {
     assert(enemies[1].row == 9);
 }
 
+void testManhattanDistance() {
+    assert(calculateManhattanDistance(1, 1, 3, 4) == 5);
+    assert(calculateManhattanDistance(3, 4, 1, 1) == 5);
+    assert(calculateManhattanDistance(5, 5, 5, 5) == 0);
+}
+
+void testChaserDetection() {
+    ChaserEnemy enemy{
+        5, 5,
+        5,
+        0.4f, 0.0f
+    };
+
+    assert(isPlayerInRange(enemy, 5, 8));
+    assert(isPlayerInRange(enemy, 7, 8));
+    assert(!isPlayerInRange(enemy, 10, 10));
+}
+
+void testChaserOutsideRange() {
+    Map map{};
+
+    ChaserEnemy enemy{5, 5, 5, 0.4f, 0.0f};
+
+    moveChaserEnemy(enemy, map, 10, 10);
+
+    assert(enemy.row == 5);
+    assert(enemy.col == 5);
+}
+
+void testChaserHorizontalMovement() {
+    Map map{};
+
+    ChaserEnemy enemy{5, 5, 5, 0.4f, 0.0f};
+
+    moveChaserEnemy(enemy, map, 5, 8);
+
+    assert(enemy.row == 5);
+    assert(enemy.col == 6);
+
+    moveChaserEnemy(enemy, map, 5, 3);
+
+    assert(enemy.row == 5);
+    assert(enemy.col == 5);
+}
+
+void testChaserVerticalMovement() {
+    Map map{};
+
+    ChaserEnemy enemy{5, 5, 5, 0.4f, 0.0f};
+
+    moveChaserEnemy(enemy, map, 2, 5);
+
+    assert(enemy.row == 4);
+    assert(enemy.col == 5);
+
+    moveChaserEnemy(enemy, map, 7, 5);
+
+    assert(enemy.row == 5);
+    assert(enemy.col == 5);
+}
+
+void testChaserAxisPriority() {
+    Map map{};
+
+    ChaserEnemy enemy{5, 5, 5, 0.4f, 0.0f};
+
+    moveChaserEnemy(enemy, map, 7, 8);
+
+    assert(enemy.row == 5);
+    assert(enemy.col == 6);
+}
+
+void testChaserAxisTie() {
+    Map map{};
+
+    ChaserEnemy enemy{5, 5, 5, 0.4f, 0.0f};
+
+    moveChaserEnemy(enemy, map, 7, 7);
+
+    assert(enemy.row == 5);
+    assert(enemy.col == 6);
+}
+
+void testChaserAlternativeMovement() {
+    Map map{};
+
+    map.cells[5][6] = TILE_WALL;
+
+    ChaserEnemy enemy{5, 5, 5, 0.4f, 0.0f};
+
+    moveChaserEnemy(enemy, map, 7, 8);
+
+    assert(enemy.row == 6);
+    assert(enemy.col == 5);
+    assert(map.cells[5][6] == TILE_WALL);
+}
+
+void testChaserBlocked() {
+    Map map{};
+
+    map.cells[5][6] = TILE_WALL;
+    map.cells[6][5] = TILE_WALL;
+
+    ChaserEnemy enemy{5, 5, 5, 0.4f, 0.0f};
+
+    moveChaserEnemy(enemy, map, 7, 8);
+
+    assert(enemy.row == 5);
+    assert(enemy.col == 5);
+}
+
+void testChaserAtPlayerPosition() {
+    Map map{};
+
+    ChaserEnemy enemy{5, 5, 5, 0.4f, 0.0f};
+
+    moveChaserEnemy(enemy, map, 5, 5);
+
+    assert(enemy.row == 5);
+    assert(enemy.col == 5);
+}
+
+void testChaserMapBoundary() {
+    Map map{};
+
+    ChaserEnemy enemy{0, 5, 5, 0.4f, 0.0f};
+
+    moveChaserEnemy(enemy, map, -1, 5);
+
+    assert(enemy.row == 0);
+    assert(enemy.col == 5);
+}
+
+void testChaserMovementInterval() {
+    Map map{};
+
+    ChaserEnemy enemy{5, 5, 5, 0.4f, 0.0f};
+
+    updateChaserEnemy(enemy, map, 5, 9, 0.2f);
+
+    assert(enemy.col == 5);
+
+    updateChaserEnemy(enemy, map, 5, 9, 0.2f);
+
+    assert(enemy.col == 6);
+}
+
+void testMultipleChaserEnemies() {
+    Map map{};
+
+    ChaserEnemy enemies[2] = {
+        {5, 5, 5, 0.4f, 0.0f},
+        {10, 10, 5, 0.4f, 0.0f}
+    };
+
+    for (int i = 0; i < 2; i++) {
+        updateChaserEnemy(enemies[i], map, 5, 8, 0.4f);
+    }
+
+    assert(enemies[0].row == 5);
+    assert(enemies[0].col == 6);
+
+    assert(enemies[1].row == 10);
+    assert(enemies[1].col == 10);
+}
+
 int main() {
     testHorizontalMovement();
     testVerticalMovement();
