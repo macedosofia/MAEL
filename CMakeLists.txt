@@ -28,6 +28,8 @@ add_executable(MAEL
     src/character.cpp
     src/level_manager.cpp
     src/ui.cpp
+    src/enemy.cpp
+    src/enemy_renderer.cpp
 )
 
 target_include_directories(MAEL PRIVATE include)
