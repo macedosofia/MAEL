@@ -2,7 +2,7 @@
 #include "raylib.h"
 #include "assets.h"
 
-void drawMap(const Map& map, int tileSize, int offsetX, int offsetY, const GameAssets& assets) {
+void drawMap(const Map& map, int tileSize, int offsetX, int offsetY, const GameAssets& assets, bool par) {
     for (int row = 0; row < ROWS; row++) {
         for (int col = 0; col < COLS; col++) {
             int screenX = offsetX + col * tileSize;
@@ -28,11 +28,19 @@ void drawMap(const Map& map, int tileSize, int offsetX, int offsetY, const GameA
                     break;
 
                 case TILE_ELETRIC:
-                    DrawTexture(assets.electric, screenX, screenY, WHITE);
+                    if(par){
+                        DrawTexture(assets.electric, screenX, screenY, WHITE);
+                    }else{
+                        DrawTexture(assets.electric_weak, screenX, screenY, WHITE);
+                    }
                     break;
 
                 case TILE_GAS:
-                    DrawTexture(assets.gas, screenX, screenY, WHITE);
+                    if(par){
+                        DrawTexture(assets.gas, screenX, screenY, WHITE);
+                    }else{
+                        DrawTexture(assets.gas_off, screenX, screenY, WHITE);
+                    }
                     break;
 
                 case TILE_EXIT:

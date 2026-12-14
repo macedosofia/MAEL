@@ -8,6 +8,7 @@
 #include "map.h"
 #include "map_renderer.h"
 #include "ui.h"
+#include "tower.h"
 #include "assets.h"
 
 #include "raylib.h"
@@ -83,11 +84,21 @@ int runGame(const GameAssets& assets) {
 
     EnemySystem initialLevelEnemies = enemies;
 
+    TowerSystem towers{};
+
+    if (!initializeTowers(towers, map)) {
+        std::cerr << "Erro ao inicializar as torres!" << std::endl;
+        return 1;
+    }
+
+    TowerSystem initialLevelTowers = towers;
+
     GameState gameState = GameState::Playing;
 
     int frame = 0;
     int seconds = 0;
-    int delta_sec;
+    int delta_sec = 0;
+    bool par = true;
 
     // ESC volta ao menu; fechar a janela (X) encerra o programa
     while (!WindowShouldClose() && !IsKeyPressed(KEY_ESCAPE)) {
@@ -109,9 +120,13 @@ int runGame(const GameAssets& assets) {
 
             updateEnemies(enemies, map, mael, GetFrameTime());
 
+            if (mael.energy > 0) {
+                updateTowers(towers, mael, GetFrameTime());
+            }
+
             if (mael.energy > 0 &&
                 isEletricCamp(map, mael.row, mael.col) &&
-                (moved || frame == 0)) {
+                moved) {
                 applyDamage(mael, ELECTRIC_DAMAGE);
             }
 
@@ -127,6 +142,7 @@ int runGame(const GameAssets& assets) {
                                START_ROW, START_COL);
 
                     enemies = initialLevelEnemies;
+                    towers = initialLevelTowers;
                 } else {
                     gameState = GameState::GameOver;
                 }
@@ -174,6 +190,15 @@ int runGame(const GameAssets& assets) {
                     return 1;
                 }
 
+
+                TowerSystem nextTowers{};
+
+                if (!initializeTowers(nextTowers, nextMap)) {
+                    std::cerr << "Erro ao inicializar as torres da fase " << nextLevel << "!" << std::endl;
+                    return 1;
+
+                }
+
                 currentLevel = nextLevel;
 
                 map = nextMap;
@@ -182,6 +207,9 @@ int runGame(const GameAssets& assets) {
 
                 enemies = nextEnemies;
                 initialLevelEnemies = nextEnemies;
+
+                towers = nextTowers;
+                initialLevelTowers = nextTowers;
 
                 mael.row = START_ROW;
                 mael.col = START_COL;
@@ -197,7 +225,13 @@ int runGame(const GameAssets& assets) {
 
         ClearBackground(BLACK);
 
-        drawMap(map, TILE_SIZE, 0, 0, assets);
+        if(seconds % 2 == 0){
+            par = true;
+        }else{
+            par = false;
+        }
+        drawMap(map, TILE_SIZE, 0, 0, assets, par);
+        drawTowers(towers, TILE_SIZE, 0, 0, assets);
         drawEnemies(enemies, TILE_SIZE, 0, 0);
         drawCharacter(mael, TILE_SIZE, 0, 0);
 

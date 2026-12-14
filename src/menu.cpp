@@ -44,7 +44,7 @@ void carregarMenu() {
         CloseWindow();
         return;
     }
-    std::cout << "Floor: " << assets.floor.width << "x" << assets.floor.height << std::endl; //DEBUG
+    std::cout << "Floor: " << assets.tower.width << "x" << assets.floor.height << std::endl; //DEBUG
 
     EstadoTela telaAtual = TELA_MENU;
     bool sair = false;

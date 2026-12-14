@@ -67,7 +67,7 @@ bool isWalkable(const Map& map, int row, int col) {
         return false;
     }
 
-    return map.cells[row][col] != TILE_WALL && map.cells[row][col] != TILE_STATION && map.cells[row][col] != TILE_OFF_STATION && map.cells[row][col] != TILE_BUTTON && map.cells[row][col] != TILE_CLOSE_DOOR;
+    return map.cells[row][col] != TILE_WALL && map.cells[row][col] != TILE_STATION && map.cells[row][col] != TILE_OFF_STATION && map.cells[row][col] != TILE_BUTTON && map.cells[row][col] != TILE_CLOSE_DOOR && map.cells[row][col] != TILE_TOWER;
 }
 
 bool isExit(const Map& map, int row, int col) {

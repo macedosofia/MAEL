@@ -4,6 +4,6 @@
 #include "assets.h"
 #include "map.h"
 
-void drawMap(const Map& map, int tileSize, int offsetX, int offsetY, const GameAssets& assets);
+void drawMap(const Map& map, int tileSize, int offsetX, int offsetY, const GameAssets& assets, bool par);
 
 #endif
