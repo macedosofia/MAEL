@@ -71,4 +71,7 @@ bool checkEnemyCollision(const EnemySystem& enemies, Character& character);
 void updateEnemies(EnemySystem& enemies, const Map& map,
                    Character& character, float deltaTime);
 
+bool initializeEnemies(EnemySystem& enemies, const Map& map,
+                       int level, int playerRow, int playerCol);
+
 #endif

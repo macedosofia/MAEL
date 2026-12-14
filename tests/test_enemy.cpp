@@ -1,4 +1,5 @@
 #include "enemy.h"
+#include "level_manager.h"
 
 #include <cassert>
 #include <cmath>
@@ -695,6 +696,145 @@ void testEnemiesRespectEnergyStations() {
     assert(map.cells[5][4] == TILE_OFF_STATION);
 }
 
+void testEnemyInitialization() {
+    Map map{};
+    EnemySystem enemies{};
+
+    assert(loadMap("data/fase1.txt", map));
+    assert(initializeEnemies(enemies, map, 1, 1, 1));
+
+    assert(enemies.patrolCount == 0);
+    assert(enemies.chaserCount == 0);
+
+    assert(loadMap("data/fase2.txt", map));
+    assert(initializeEnemies(enemies, map, 2, 1, 1));
+
+    assert(enemies.patrolCount == 2);
+    assert(enemies.chaserCount == 0);
+
+    assert(loadMap("data/fase3.txt", map));
+    assert(initializeEnemies(enemies, map, 3, 1, 1));
+
+    assert(enemies.patrolCount == 2);
+    assert(enemies.chaserCount == 2);
+
+    assert(!isEnemyAtPosition(enemies, 1, 1));
+
+    for (int i = 0; i < enemies.patrolCount; i++) {
+        assert(isWalkable(
+            map,
+            enemies.patrolEnemies[i].row,
+            enemies.patrolEnemies[i].col
+        ));
+
+        assert(enemies.patrolEnemies[i].elapsedTime == 0.0f);
+    }
+
+    for (int i = 0; i < enemies.chaserCount; i++) {
+        assert(isWalkable(
+            map,
+            enemies.chaserEnemies[i].row,
+            enemies.chaserEnemies[i].col
+        ));
+
+        assert(enemies.chaserEnemies[i].elapsedTime == 0.0f);
+    }
+
+    assert(initializeEnemies(enemies, map, 1, 1, 1));
+
+    assert(enemies.patrolCount == 0);
+    assert(enemies.chaserCount == 0);
+}
+
+void testInvalidEnemyInitialization() {
+    Map map{};
+    EnemySystem enemies{};
+
+    assert(initializeEnemies(enemies, map, 2, 1, 1));
+
+    assert(!initializeEnemies(enemies, map, 4, 1, 1));
+
+    map.cells[8][6] = TILE_WALL;
+
+    assert(!initializeEnemies(enemies, map, 3, 1, 1));
+
+    assert(enemies.patrolCount == 2);
+    assert(enemies.chaserCount == 0);
+
+    map.cells[8][6] = TILE_EMPTY;
+
+    assert(!initializeEnemies(enemies, map, 3, 8, 6));
+
+    assert(enemies.patrolCount == 2);
+    assert(enemies.chaserCount == 0);
+}
+
+void testEnemyResetAfterLifeLoss() {
+    Map map{};
+    EnemySystem enemies{};
+
+    assert(loadMap("data/fase3.txt", map));
+    assert(initializeEnemies(enemies, map, 3, 1, 1));
+
+    const Map initialMap = map;
+    const EnemySystem initialEnemies = enemies;
+
+    Character mael{1, 1, 100, 3, 0, 'w'};
+
+    updateEnemies(enemies, map, mael, 0.75f);
+
+    assert(enemies.patrolEnemies[0].col !=
+           initialEnemies.patrolEnemies[0].col);
+
+    enemies.patrolEnemies[0].direction = -1;
+
+    enemies.chaserEnemies[0].row++;
+    enemies.chaserEnemies[0].elapsedTime = 0.2f;
+
+    // Force a lethal collision.
+    mael.row = enemies.patrolEnemies[0].row;
+    mael.col = enemies.patrolEnemies[0].col;
+
+    assert(checkEnemyCollision(enemies, mael));
+    assert(processLifeLoss(mael, 100));
+
+    resetLevel(map, initialMap, mael, 1, 1);
+    enemies = initialEnemies;
+
+    assert(mael.row == 1);
+    assert(mael.col == 1);
+    assert(mael.energy == 100);
+    assert(mael.lives == 2);
+
+    assert(enemies.patrolCount == 2);
+    assert(enemies.chaserCount == 2);
+
+    for (int i = 0; i < enemies.patrolCount; i++) {
+        assert(enemies.patrolEnemies[i].row ==
+               initialEnemies.patrolEnemies[i].row);
+
+        assert(enemies.patrolEnemies[i].col ==
+               initialEnemies.patrolEnemies[i].col);
+
+        assert(enemies.patrolEnemies[i].direction ==
+               initialEnemies.patrolEnemies[i].direction);
+
+        assert(enemies.patrolEnemies[i].elapsedTime == 0.0f);
+    }
+
+    for (int i = 0; i < enemies.chaserCount; i++) {
+        assert(enemies.chaserEnemies[i].row ==
+               initialEnemies.chaserEnemies[i].row);
+
+        assert(enemies.chaserEnemies[i].col ==
+               initialEnemies.chaserEnemies[i].col);
+
+        assert(enemies.chaserEnemies[i].elapsedTime == 0.0f);
+    }
+
+    assert(!checkEnemyCollision(enemies, mael));
+}
+
 int main() {
     testHorizontalMovement();
     testVerticalMovement();
@@ -744,7 +884,11 @@ int main() {
 
     testEnemiesRespectEnergyStations();
 
-    std::cout << "All enemy system tests passed!\n";
+    testEnemyInitialization();
+    testInvalidEnemyInitialization();
+    testEnemyResetAfterLifeLoss();
+
+    std::cout << "All enemy integration tests passed!\n";
 
     return 0;
 }

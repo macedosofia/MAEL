@@ -219,3 +219,164 @@ void updateEnemies(EnemySystem& enemies, const Map& map,
         }
     }
 }
+
+namespace {
+    bool isValidEnemySpawn(const EnemySystem& enemies,
+                           const Map& map,
+                           int row, int col,
+                           int playerRow, int playerCol) {
+        if (!isInsideMap(row, col)) {
+            return false;
+        }
+
+        if (map.cells[row][col] != TILE_EMPTY) {
+            return false;
+        }
+
+        if (row == playerRow && col == playerCol) {
+            return false;
+        }
+
+        return !isEnemyAtPosition(enemies, row, col);
+    }
+
+    bool addPatrolEnemy(EnemySystem& enemies, const Map& map,
+                        const PatrolEnemy& enemy,
+                        int playerRow, int playerCol) {
+        if (enemies.patrolCount >= MAX_PATROL_ENEMIES) {
+            return false;
+        }
+
+        if (!isValidEnemySpawn(enemies, map,
+                               enemy.row, enemy.col,
+                               playerRow, playerCol)) {
+            return false;
+        }
+
+        int position;
+        int axisLimit;
+
+        if (enemy.axis == PatrolAxis::Horizontal) {
+            position = enemy.col;
+            axisLimit = COLS;
+        } else {
+            position = enemy.row;
+            axisLimit = ROWS;
+        }
+
+        if (enemy.minLimit < 0 ||
+            enemy.maxLimit >= axisLimit ||
+            enemy.minLimit >= enemy.maxLimit ||
+            position < enemy.minLimit ||
+            position > enemy.maxLimit) {
+            return false;
+        }
+
+        if (enemy.direction != 1 && enemy.direction != -1) {
+            return false;
+        }
+
+        if (enemy.moveInterval <= 0.0f) {
+            return false;
+        }
+
+        enemies.patrolEnemies[enemies.patrolCount] = enemy;
+        enemies.patrolCount++;
+
+        return true;
+    }
+
+    bool addChaserEnemy(EnemySystem& enemies, const Map& map,
+                        const ChaserEnemy& enemy,
+                        int playerRow, int playerCol) {
+        if (enemies.chaserCount >= MAX_CHASER_ENEMIES) {
+            return false;
+        }
+
+        if (!isValidEnemySpawn(enemies, map,
+                               enemy.row, enemy.col,
+                               playerRow, playerCol)) {
+            return false;
+        }
+
+        if (enemy.detectionRange <= 0 ||
+            enemy.moveInterval <= 0.0f) {
+            return false;
+        }
+
+        enemies.chaserEnemies[enemies.chaserCount] = enemy;
+        enemies.chaserCount++;
+
+        return true;
+    }
+}
+
+bool initializeEnemies(EnemySystem& enemies, const Map& map,
+                       int level, int playerRow, int playerCol) {
+    constexpr float PATROL_MOVE_INTERVAL = 0.5f;
+    constexpr float CHASER_MOVE_INTERVAL = 0.4f;
+    constexpr int CHASER_DETECTION_RANGE = 5;
+
+    EnemySystem initialEnemies{};
+
+    if (level == 1) {
+        enemies = initialEnemies;
+        return true;
+    }
+
+    if (level == 2) {
+        if (!addPatrolEnemy(
+                initialEnemies, map,
+                {4, 9, PatrolAxis::Horizontal, 1,
+                 5, 15, PATROL_MOVE_INTERVAL, 0.0f},
+                playerRow, playerCol)) {
+            return false;
+        }
+
+        if (!addPatrolEnemy(
+                initialEnemies, map,
+                {9, 20, PatrolAxis::Vertical, -1,
+                 2, 14, PATROL_MOVE_INTERVAL, 0.0f},
+                playerRow, playerCol)) {
+            return false;
+        }
+    } else if (level == 3) {
+        if (!addPatrolEnemy(
+                initialEnemies, map,
+                {8, 6, PatrolAxis::Horizontal, 1,
+                 2, 12, PATROL_MOVE_INTERVAL, 0.0f},
+                playerRow, playerCol)) {
+            return false;
+        }
+
+        if (!addPatrolEnemy(
+                initialEnemies, map,
+                {18, 10, PatrolAxis::Vertical, -1,
+                 12, 24, PATROL_MOVE_INTERVAL, 0.0f},
+                playerRow, playerCol)) {
+            return false;
+        }
+
+        if (!addChaserEnemy(
+                initialEnemies, map,
+                {11, 3, CHASER_DETECTION_RANGE,
+                 CHASER_MOVE_INTERVAL, 0.0f},
+                playerRow, playerCol)) {
+            return false;
+        }
+
+        if (!addChaserEnemy(
+                initialEnemies, map,
+                {20, 4, CHASER_DETECTION_RANGE,
+                 CHASER_MOVE_INTERVAL, 0.0f},
+                playerRow, playerCol)) {
+            return false;
+        }
+    } else {
+        return false;
+    }
+
+    enemies = initialEnemies;
+
+    return true;
+}
