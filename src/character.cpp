@@ -35,7 +35,7 @@ void moveCharacter(Character& character, const Map& map,
     character.col = newCol;
 }
 
-void updateCharacter(Character& character, const Map& map, bool& moved) {
+void updateCharacter(Character& character, Map& map, bool& moved) {
     int previousRow = character.row;
     int previousCol = character.col;
 
@@ -50,6 +50,9 @@ void updateCharacter(Character& character, const Map& map, bool& moved) {
     }
     else if (IsKeyPressed(KEY_D) || IsKeyPressed(KEY_RIGHT)) {
         moveCharacter(character, map, 0, 1, 'd');
+    }
+    else if (IsKeyPressed(KEY_E) || IsKeyPressed(KEY_Z)) {
+        interact(map, character);
     }
 
     moved = character.row != previousRow || character.col != previousCol;
@@ -103,4 +106,28 @@ void addPoints(Character& character, int points) {
     }
 
     character.points += points;
+}
+
+void interact(Map& map, Character& character){
+    int row = character.row;
+    int col = character.col;
+    switch(character.direction){
+        case 'w':
+        row -= 1;
+        break;
+        case 's':
+        row += 1;
+        break;
+        case 'a':
+        col -= 1;
+        break;
+        case 'd':
+        col += 1;
+        break;
+    }
+
+    if(isRecoveryStation(map, row, col)){
+        recoverEnergy(character, 50, 100);
+        map.cells[row][col] = TILE_OFF_STATION;
+    }
 }
