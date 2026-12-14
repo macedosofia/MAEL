@@ -402,7 +402,24 @@ int main() {
 
     testMultiplePatrolEnemies();
 
-    std::cout << "All patrol enemy tests passed!\n";
+    testManhattanDistance();
+    testChaserDetection();
+    testChaserOutsideRange();
+
+    testChaserHorizontalMovement();
+    testChaserVerticalMovement();
+
+    testChaserAxisPriority();
+    testChaserAxisTie();
+    testChaserAlternativeMovement();
+    testChaserBlocked();
+    testChaserAtPlayerPosition();
+    testChaserMapBoundary();
+
+    testChaserMovementInterval();
+    testMultipleChaserEnemies();
+
+    std::cout << "All enemy tests passed!\n";
 
     return 0;
 }
