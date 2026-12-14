@@ -1,0 +1,7 @@
+Seu objetivo é alcançar o quadrado verde de cada fase, para isso:
+
+Use as teclas W A S D para se movimentar
+Use o botão esquerdo do mouse para atirar
+Use a tecla E para interagir com os botões e outros personagens
+
+Quando alcançar o quadrado verde, aperte ENTER para passar de fase.
