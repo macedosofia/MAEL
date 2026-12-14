@@ -25,7 +25,6 @@ int runGame() {
     constexpr int TOTAL_LEVELS = 3;
 
     const int mapWidth = COLS * TILE_SIZE;
-    const int windowWidth = mapWidth + PANEL_WIDTH;
     const int windowHeight = ROWS * TILE_SIZE;
 
     const int messageX = mapWidth + 20;
@@ -75,15 +74,12 @@ int runGame() {
 
     EnemySystem initialLevelEnemies = enemies;
 
-    InitWindow(windowWidth, windowHeight, "MAEL - O Despertar");
-
-    SetTargetFPS(60);
-
     GameState gameState = GameState::Playing;
 
     int frame = 0;
 
-    while (!WindowShouldClose()) {
+    // ESC volta ao menu; fechar a janela (X) encerra o programa
+    while (!WindowShouldClose() && !IsKeyPressed(KEY_ESCAPE)) {
         frame++;
 
         if (frame >= 60) {
@@ -130,8 +126,6 @@ int runGame() {
                 if (!loadMap(levelFiles[nextLevel - 1], nextMap)) {
                     std::cerr << "Erro ao carregar a próxima fase!"
                               << std::endl;
-
-                    CloseWindow();
                     return 1;
                 }
 
@@ -143,8 +137,6 @@ int runGame() {
                 if (!isValidStartingPosition(nextCharacter, nextMap)) {
                     std::cerr << "Posição inicial inválida na fase "
                               << nextLevel << "!" << std::endl;
-
-                    CloseWindow();
                     return 1;
                 }
 
@@ -154,8 +146,6 @@ int runGame() {
                                        START_ROW, START_COL)) {
                     std::cerr << "Erro ao inicializar os inimigos da fase "
                               << nextLevel << "!" << std::endl;
-
-                    CloseWindow();
                     return 1;
                 }
 
@@ -233,8 +223,6 @@ int runGame() {
 
         EndDrawing();
     }
-
-    CloseWindow();
 
     return 0;
 }
