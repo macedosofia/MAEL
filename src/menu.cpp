@@ -4,6 +4,7 @@
 #include "raylib.h"
 
 #include <fstream>
+#include <iostream>
 #include <string>
 #include <vector>
 
@@ -93,12 +94,12 @@ static void drawPageNavigation(std::size_t& page,
     }
 
     if (page + 1 < totalPages &&
-        BotaoClicado(nextButton, "PROXIMA", 16)) {
+        BotaoClicado(nextButton, "PRÓXIMA", 16)) {
         page++;
     }
 
     DrawText(
-        TextFormat("Pagina %d / %d",
+        TextFormat("Página %d / %d",
                    static_cast<int>(page + 1),
                    static_cast<int>(totalPages)),
         380, 525, 18, DARKGRAY
@@ -157,6 +158,8 @@ void carregarMenu() {
 
     std::string playerName;
     std::string identificationError;
+    std::string menuError;
+    std::string matchMessage;
 
     std::string searchName;
     std::vector<Statistics> displayedPlayers;
@@ -181,12 +184,76 @@ void carregarMenu() {
     Rectangle btnSearch   = { 480, 130, 130, 40 };
     Rectangle btnList     = { 630, 130, 130, 40 };
 
+    Rectangle btnViewRanking = { 630, 55, 130, 40 };
+
     while (!WindowShouldClose() && !sair) {
 
         // O jogo roda FORA do bloco de desenho do menu e devolve o controle ao terminar
         if (telaAtual == TELA_JOGO) {
-            runGame();
-            telaAtual = TELA_MENU;
+            const GameResult result = runGame();
+
+            if (result.outcome == GameOutcome::Error) {
+                menuError = result.errorMessage
+                    ? result.errorMessage
+                    : "Erro ao executar a partida.";
+
+                telaAtual = TELA_MENU;
+                continue;
+            }
+
+            const bool won = result.outcome == GameOutcome::Victory;
+
+            const StatisticsStatus updateStatus =
+                updateStatistics(
+                    playerName,
+                    won,
+                    result.score,
+                    result.completedLevels
+                );
+
+            if (updateStatus != StatisticsStatus::Success) {
+                menuError = "Erro ao registrar o resultado da partida.";
+
+                std::cerr << menuError << std::endl;
+
+                telaAtual = TELA_MENU;
+                continue;
+            }
+
+            if (WindowShouldClose()) {
+                sair = true;
+                continue;
+            }
+
+            const char* outcomeText = "Interrompida (derrota)";
+
+            if (result.outcome == GameOutcome::Victory) {
+                outcomeText = "Vitoria";
+            }
+            else if (result.outcome == GameOutcome::Defeat) {
+                outcomeText = "Derrota";
+            }
+
+            matchMessage = TextFormat(
+                "Ultima partida: %s | Pontos: %d | Fases: %d",
+                outcomeText,
+                result.score,
+                result.completedLevels
+            );
+
+            searchName = playerName;
+            currentPage = 0;
+            displayedPlayers.clear();
+
+            Statistics player{};
+
+            recordsStatus = findPlayer(playerName, player);
+
+            if (recordsStatus == StatisticsStatus::Success) {
+                displayedPlayers.push_back(player);
+            }
+
+            telaAtual = TELA_STATISTICS;
             continue;
         }
 
@@ -200,13 +267,16 @@ void carregarMenu() {
                 if (BotaoClicado(btnJogar, "JOGAR", 24)) {
                     playerName.clear();
                     identificationError.clear();
+                    menuError.clear();
+                    matchMessage.clear();
                     telaAtual = TELA_IDENTIFICATION;
                 }
 
                 if (BotaoClicado(btnRegras, "REGRAS", 24))   telaAtual = TELA_REGRAS;
 
-                if (BotaoClicado(btnStatistics, "ESTATISTICAS", 24)) {
+                if (BotaoClicado(btnStatistics, "ESTATÍSTICAS", 24)) {
                     searchName.clear();
+                    matchMessage.clear();
                     currentPage = 0;
                     recordsStatus = listPlayers(displayedPlayers);
                     telaAtual = TELA_STATISTICS;
@@ -218,8 +288,15 @@ void carregarMenu() {
                     telaAtual = TELA_RANKING;
                 }
 
-                if (BotaoClicado(btnCreditos, "CREDITOS", 24)) telaAtual = TELA_CREDITOS;
+                if (BotaoClicado(btnCreditos, "CRÉDITOS", 24)) telaAtual = TELA_CREDITOS;
                 if (BotaoClicado(btnSair, "SAIR", 24))         sair = true;
+
+                if (!menuError.empty()) {
+                    drawFittedText(
+                        menuError.c_str(),
+                        40, 555, 20, 720, RED
+                    );
+                }
             } break;
 
             case TELA_IDENTIFICATION: {
@@ -406,6 +483,19 @@ void carregarMenu() {
                         displayedPlayers.size(),
                         STATISTICS_PAGE_SIZE
                     );
+                }
+
+                if (!matchMessage.empty()) {
+                    drawFittedText(
+                        matchMessage.c_str(),
+                        40, 570, 18, 720, DARKGREEN
+                    );
+
+                    if (BotaoClicado(btnViewRanking, "RANKING", 18)) {
+                        currentPage = 0;
+                        recordsStatus = getRanking(displayedPlayers);
+                        telaAtual = TELA_RANKING;
+                    }
                 }
 
                 if (BotaoClicado(btnVoltar, "VOLTAR", 20)) {

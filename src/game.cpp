@@ -13,7 +13,7 @@
 
 #include <iostream>
 
-int runGame() {
+GameResult runGame() {
     constexpr int TILE_SIZE = 20;
     constexpr int PANEL_WIDTH = 200;
 
@@ -45,12 +45,17 @@ int runGame() {
     };
 
     int currentLevel = 1;
+    int completedLevels = 0;
 
     Map map{};
 
     if (!loadMap(levelFiles[currentLevel - 1], map)) {
         std::cerr << "Erro ao carregar o mapa!" << std::endl;
-        return 1;
+
+        return {
+            GameOutcome::Error, 0, 0,
+            "Erro ao carregar o mapa!"
+        };
     }
 
     std::cout << "Mapa carregado com sucesso!" << std::endl;
@@ -63,7 +68,11 @@ int runGame() {
 
     if (!isValidStartingPosition(mael, map)) {
         std::cerr << "Posição inicial inválida!" << std::endl;
-        return 1;
+
+        return {
+            GameOutcome::Error, 0, 0,
+            "Posição inicial invalida!"
+        };
     }
 
     EnemySystem enemies{};
@@ -71,7 +80,11 @@ int runGame() {
     if (!initializeEnemies(enemies, map, currentLevel,
                            START_ROW, START_COL)) {
         std::cerr << "Erro ao inicializar os inimigos!" << std::endl;
-        return 1;
+
+        return {
+            GameOutcome::Error, 0, 0,
+            "Erro ao inicializar os inimigos!"
+        };
     }
 
     EnemySystem initialLevelEnemies = enemies;
@@ -80,9 +93,8 @@ int runGame() {
 
     int frame = 0;
     int seconds = 0;
-    int delta_sec;
+    int delta_sec = 0;
 
-    // ESC volta ao menu; fechar a janela (X) encerra o programa
     while (!WindowShouldClose() && !IsKeyPressed(KEY_ESCAPE)) {
         frame++;
 
@@ -127,6 +139,9 @@ int runGame() {
 
             if (gameState == GameState::Playing &&
                 isExit(map, mael.row, mael.col)) {
+
+                completedLevels++;
+
                 gameState = getLevelCompletionState(
                     currentLevel, TOTAL_LEVELS
                 );
@@ -141,7 +156,11 @@ int runGame() {
                 if (!loadMap(levelFiles[nextLevel - 1], nextMap)) {
                     std::cerr << "Erro ao carregar a próxima fase!"
                               << std::endl;
-                    return 1;
+
+                    return {
+                        GameOutcome::Error, 0, 0,
+                        "Erro ao carregar a próxima fase!"
+                    };
                 }
 
                 Character nextCharacter = mael;
@@ -152,7 +171,11 @@ int runGame() {
                 if (!isValidStartingPosition(nextCharacter, nextMap)) {
                     std::cerr << "Posição inicial inválida na fase "
                               << nextLevel << "!" << std::endl;
-                    return 1;
+
+                    return {
+                        GameOutcome::Error, 0, 0,
+                        "Posicao inicial invalida na proxima fase!"
+                    };
                 }
 
                 EnemySystem nextEnemies{};
@@ -161,14 +184,17 @@ int runGame() {
                                        START_ROW, START_COL)) {
                     std::cerr << "Erro ao inicializar os inimigos da fase "
                               << nextLevel << "!" << std::endl;
-                    return 1;
+
+                    return {
+                        GameOutcome::Error, 0, 0,
+                        "Erro ao inicializar os inimigos da próxima fase!"
+                    };
                 }
 
                 currentLevel = nextLevel;
 
                 map = nextMap;
                 initialLevelMap = nextMap;
-
                 enemies = nextEnemies;
                 initialLevelEnemies = nextEnemies;
 
@@ -220,6 +246,14 @@ int runGame() {
 
         if (gameState == GameState::GameOver) {
             drawGameOverMessage(messageX, messageY);
+
+            DrawText(
+                "ESC: estatísticas",
+                messageX,
+                messageY + 35,
+                14,
+                LIGHTGRAY
+            );
         }
         else if (gameState == GameState::PhaseCompleted) {
             drawLevelCompletedMessage(messageX, messageY);
@@ -234,10 +268,31 @@ int runGame() {
         }
         else if (gameState == GameState::Victory) {
             drawVictoryMessage(messageX, messageY);
+
+            DrawText(
+                "ESC: estatisticas",
+                messageX,
+                messageY + 35,
+                14,
+                LIGHTGRAY
+            );
         }
 
         EndDrawing();
     }
 
-    return 0;
+    GameOutcome outcome = GameOutcome::Interrupted;
+
+    if (gameState == GameState::Victory) {
+        outcome = GameOutcome::Victory;
+    }
+    else if (gameState == GameState::GameOver) {
+        outcome = GameOutcome::Defeat;
+    }
+
+    return {
+        outcome,
+        mael.points,
+        completedLevels
+    };
 }
