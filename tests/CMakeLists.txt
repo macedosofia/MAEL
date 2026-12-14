@@ -45,3 +45,14 @@ add_executable(test_level_reset
 target_include_directories(test_level_reset PRIVATE ../include)
 
 add_test(NAME level_reset COMMAND test_level_reset)
+
+
+add_executable(test_enemy
+    test_enemy.cpp
+    ../src/enemy.cpp
+    ../src/map.cpp
+)
+
+target_include_directories(test_enemy PRIVATE ../include)
+
+add_test(NAME enemy COMMAND test_enemy)
