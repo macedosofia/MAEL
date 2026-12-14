@@ -18,7 +18,7 @@ void drawCharacter(const Character& character, int tileSize, int offsetX, int of
 
 void moveCharacter(Character& character, const Map& map, int deltaRow, int deltaCol, char direction);
 
-void updateCharacter(Character& character, const Map& map, bool& moved);
+void updateCharacter(Character& character, Map& map, bool& moved);
 
 void applyDamage(Character& character, int damage);
 
@@ -27,5 +27,7 @@ void recoverEnergy(Character& character, int qntEnergy, int maxEnergy);
 bool processLifeLoss(Character& character, int maxEnergy);
 
 void addPoints(Character& character, int points);
+
+void interact(Map& map, Character& character);
 
 #endif

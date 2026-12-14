@@ -63,7 +63,7 @@ bool isWalkable(const Map& map, int row, int col) {
         return false;
     }
 
-    return map.cells[row][col] != TILE_WALL;
+    return map.cells[row][col] != TILE_WALL && map.cells[row][col] != TILE_STATION && map.cells[row][col] != TILE_OFF_STATION;
 }
 
 bool isExit(const Map& map, int row, int col) {
@@ -80,4 +80,13 @@ bool isEletricCamp(const Map& map, int row, int col){
     }
 
     return map.cells[row][col] == TILE_ELETRIC;
+}
+
+//usar a coordenada que o interaction usar
+bool isRecoveryStation(const Map& map, int row, int col){
+    if(!isInsideMap(row, col)){
+        return false;
+    }
+
+    return map.cells[row][col] == TILE_STATION;
 }
