@@ -26,6 +26,10 @@ GameResult runGame() {
     constexpr int GAS_TIME = 5;
     constexpr int TOTAL_LEVELS = 3;
 
+    constexpr int LEVEL_POINTS[TOTAL_LEVELS] = {
+        100, 200, 300
+    };
+
     const int mapWidth = COLS * TILE_SIZE;
     const int windowHeight = ROWS * TILE_SIZE;
 
@@ -40,8 +44,8 @@ GameResult runGame() {
 
     const char* levelNames[TOTAL_LEVELS] = {
         "O DESPERTAR",
-        "FASE 2 - TESTE",
-        "FASE 3 - TESTE"
+        "INVASÃO",
+        "A DESCOBERTA"
     };
 
     int currentLevel = 1;
@@ -160,6 +164,8 @@ GameResult runGame() {
                 isExit(map, mael.row, mael.col)) {
 
                 completedLevels++;
+
+                addPoints(mael, LEVEL_POINTS[currentLevel - 1]);
 
                 gameState = getLevelCompletionState(
                     currentLevel, TOTAL_LEVELS

@@ -146,6 +146,28 @@ static void drawStatisticsError(StatisticsStatus status) {
     }
 }
 
+static bool loadRules(std::vector<std::string>& rulesLines) {
+    rulesLines.clear();
+
+    std::ifstream file("data/regras.txt");
+
+    if (!file.is_open()) {
+        return false;
+    }
+
+    std::string line;
+
+    while (std::getline(file, line)) {
+        if (!line.empty() && line.back() == '\r') {
+            line.pop_back();
+        }
+
+        rulesLines.push_back(line);
+    }
+
+    return file.eof() && !file.bad();
+}
+
 void carregarMenu() {
     const int largura = 800;
     const int altura = 600;
@@ -166,8 +188,12 @@ void carregarMenu() {
     StatisticsStatus recordsStatus = StatisticsStatus::Success;
     std::size_t currentPage = 0;
 
+    std::vector<std::string> rulesLines;
+    const bool rulesLoaded = loadRules(rulesLines);
+
     constexpr std::size_t STATISTICS_PAGE_SIZE = 4;
     constexpr std::size_t RANKING_PAGE_SIZE = 7;
+    constexpr std::size_t RULES_PAGE_SIZE = 13;
 
     Rectangle btnJogar      = { 250, 180, 300, 55 };
     Rectangle btnRegras     = { 250, 240, 300, 55 };
@@ -187,8 +213,6 @@ void carregarMenu() {
     Rectangle btnViewRanking = { 630, 55, 130, 40 };
 
     while (!WindowShouldClose() && !sair) {
-
-        // O jogo roda FORA do bloco de desenho do menu e devolve o controle ao terminar
         if (telaAtual == TELA_JOGO) {
             const GameResult result = runGame();
 
@@ -272,7 +296,10 @@ void carregarMenu() {
                     telaAtual = TELA_IDENTIFICATION;
                 }
 
-                if (BotaoClicado(btnRegras, "REGRAS", 24))   telaAtual = TELA_REGRAS;
+                if (BotaoClicado(btnRegras, "REGRAS", 24)) {
+                    currentPage = 0;
+                    telaAtual = TELA_REGRAS;
+                }
 
                 if (BotaoClicado(btnStatistics, "ESTATÍSTICAS", 24)) {
                     searchName.clear();
@@ -382,38 +409,51 @@ void carregarMenu() {
             case TELA_REGRAS: {
                 DrawText("REGRAS", 320, 90, 32, DARKBLUE);
 
-                std::ifstream regras("data/regras.txt");
-                if (!regras.is_open()) {
-                    DrawText("ARQUIVO DE REGRAS NAO ENCONTRADO.", 150, 190, 22, RED);
+                if (!rulesLoaded) {
+                    DrawText(
+                        "Erro ao ler o arquivo de regras.",
+                        150, 190, 22, RED
+                    );
+                }
+
+                else if (rulesLines.empty()) {
+                    DrawText(
+                        "O arquivo de regras está vazio.",
+                        150, 190, 22, RED
+                    );
                 }
 
                 else {
-                    std::string linha;
-                    int y = 160;
+                    const std::size_t first =
+                        currentPage * RULES_PAGE_SIZE;
 
-                    while (std::getline(regras, linha)) {
-                        if (!linha.empty() && linha.back() == '\r') {
-                            linha.pop_back();
-                        }
+                    int y = 145;
 
-                        if (linha.empty()) {
-                            y += 15;
-                        }
+                    for (std::size_t i = first;
+                         i < rulesLines.size() &&
+                         i < first + RULES_PAGE_SIZE;
+                         i++) {
 
-                        else {
-                            DrawText(linha.c_str(), 50, y, 20, BLACK);
-                            y += 32;
-                        }
+                        drawFittedText(
+                            rulesLines[i].c_str(),
+                            50, y, 20, 700, BLACK
+                        );
+
+                        y += 27;
                     }
+
+                    drawPageNavigation(
+                        currentPage,
+                        rulesLines.size(),
+                        RULES_PAGE_SIZE
+                    );
                 }
 
                 if (BotaoClicado(btnVoltar, "VOLTAR", 20)) telaAtual = TELA_MENU;
-                    break;
-
-            }
+            } break;
 
             case TELA_STATISTICS: {
-                DrawText("ESTATISTICAS", 280, 55, 32, DARKBLUE);
+                DrawText("ESTATÍSTICAS", 280, 55, 32, DARKBLUE);
                 DrawText("Buscar jogador pelo nome:", 40, 100, 20, BLACK);
 
                 updateNameInput(searchName);
