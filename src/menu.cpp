@@ -5,6 +5,7 @@
 
 #include <fstream>
 #include <string>
+#include <vector>
 
 typedef enum {
     TELA_MENU,
@@ -12,7 +13,8 @@ typedef enum {
     TELA_REGRAS,
     TELA_RANKING,
     TELA_CREDITOS,
-    TELA_IDENTIFICATION
+    TELA_IDENTIFICATION,
+    TELA_STATISTICS
 } EstadoTela;
 
 static bool BotaoClicado(Rectangle area, const char* texto, int tamanhoFonte) {
@@ -63,6 +65,86 @@ static void updateNameInput(std::string& name) {
     }
 }
 
+static void drawFittedText(const char* text, int x, int y,
+                           int fontSize, int maxWidth, Color color) {
+    while (fontSize > 1 && MeasureText(text, fontSize) > maxWidth) {
+        fontSize--;
+    }
+
+    DrawText(text, x, y, fontSize, color);
+}
+
+static void drawPageNavigation(std::size_t& page,
+                               std::size_t recordCount,
+                               std::size_t pageSize) {
+    if (recordCount == 0) {
+        return;
+    }
+
+    const std::size_t totalPages =
+        (recordCount - 1) / pageSize + 1;
+
+    Rectangle previousButton = { 230, 510, 130, 45 };
+    Rectangle nextButton     = { 590, 510, 130, 45 };
+
+    if (page > 0 &&
+        BotaoClicado(previousButton, "ANTERIOR", 16)) {
+        page--;
+    }
+
+    if (page + 1 < totalPages &&
+        BotaoClicado(nextButton, "PROXIMA", 16)) {
+        page++;
+    }
+
+    DrawText(
+        TextFormat("Pagina %d / %d",
+                   static_cast<int>(page + 1),
+                   static_cast<int>(totalPages)),
+        380, 525, 18, DARKGRAY
+    );
+}
+
+static void drawStatisticsRecord(const Statistics& player, int y) {
+    drawFittedText(player.name, 40, y, 22, 720, BLACK);
+
+    drawFittedText(
+        TextFormat(
+            "Partidas: %d | Vitorias: %d | Derrotas: %d",
+            player.gamesPlayed,
+            player.wins,
+            player.losses
+        ),
+        40, y + 25, 18, 720, DARKGRAY
+    );
+
+    drawFittedText(
+        TextFormat(
+            "Maior pontuacao: %d | Fases concluidas: %d",
+            player.highestScore,
+            player.completedLevels
+        ),
+        40, y + 45, 18, 720, DARKGRAY
+    );
+}
+
+static void drawStatisticsError(StatisticsStatus status) {
+    if (status == StatisticsStatus::NotFound) {
+        DrawText("Jogador nao encontrado.", 40, 190, 20, RED);
+    }
+
+    else if (status == StatisticsStatus::InvalidName) {
+        DrawText("Informe um nome valido.", 40, 190, 20, RED);
+    }
+
+    else if (status != StatisticsStatus::Success) {
+        DrawText(
+            "Erro ao acessar o arquivo de estatisticas.",
+            40, 190, 20, RED
+        );
+    }
+}
+
 void carregarMenu() {
     const int largura = 800;
     const int altura = 600;
@@ -76,15 +158,28 @@ void carregarMenu() {
     std::string playerName;
     std::string identificationError;
 
-    Rectangle btnJogar    = { 250, 180, 300, 55 };
-    Rectangle btnRegras   = { 250, 240, 300, 55 };
-    Rectangle btnRanking  = { 250, 300, 300, 55 };
-    Rectangle btnCreditos = { 250, 360, 300, 55 };
-    Rectangle btnSair     = { 250, 420, 300, 55 };
-    Rectangle btnVoltar   = { 40, 510, 160, 45 };
+    std::string searchName;
+    std::vector<Statistics> displayedPlayers;
+    StatisticsStatus recordsStatus = StatisticsStatus::Success;
+    std::size_t currentPage = 0;
+
+    constexpr std::size_t STATISTICS_PAGE_SIZE = 4;
+    constexpr std::size_t RANKING_PAGE_SIZE = 7;
+
+    Rectangle btnJogar      = { 250, 180, 300, 55 };
+    Rectangle btnRegras     = { 250, 240, 300, 55 };
+    Rectangle btnStatistics = { 250, 300, 300, 55 };
+    Rectangle btnRanking    = { 250, 360, 300, 55 };
+    Rectangle btnCreditos   = { 250, 420, 300, 55 };
+    Rectangle btnSair       = { 250, 480, 300, 55 };
+    Rectangle btnVoltar     = { 40, 510, 160, 45 };
 
     Rectangle nameBox     = { 80, 210, 640, 50 };
     Rectangle btnContinue = { 250, 320, 300, 55 };
+
+    Rectangle searchBox   = { 40, 130, 420, 40 };
+    Rectangle btnSearch   = { 480, 130, 130, 40 };
+    Rectangle btnList     = { 630, 130, 130, 40 };
 
     while (!WindowShouldClose() && !sair) {
 
@@ -109,7 +204,20 @@ void carregarMenu() {
                 }
 
                 if (BotaoClicado(btnRegras, "REGRAS", 24))   telaAtual = TELA_REGRAS;
-                if (BotaoClicado(btnRanking, "RANKING", 24))   telaAtual = TELA_RANKING;
+
+                if (BotaoClicado(btnStatistics, "ESTATISTICAS", 24)) {
+                    searchName.clear();
+                    currentPage = 0;
+                    recordsStatus = listPlayers(displayedPlayers);
+                    telaAtual = TELA_STATISTICS;
+                }
+
+                if (BotaoClicado(btnRanking, "RANKING", 24)) {
+                    currentPage = 0;
+                    recordsStatus = getRanking(displayedPlayers);
+                    telaAtual = TELA_RANKING;
+                }
+
                 if (BotaoClicado(btnCreditos, "CREDITOS", 24)) telaAtual = TELA_CREDITOS;
                 if (BotaoClicado(btnSair, "SAIR", 24))         sair = true;
             } break;
@@ -227,11 +335,135 @@ void carregarMenu() {
 
             }
 
+            case TELA_STATISTICS: {
+                DrawText("ESTATISTICAS", 280, 55, 32, DARKBLUE);
+                DrawText("Buscar jogador pelo nome:", 40, 100, 20, BLACK);
+
+                updateNameInput(searchName);
+
+                DrawRectangleRec(searchBox, WHITE);
+                DrawRectangleLinesEx(searchBox, 2.0f, GRAY);
+
+                drawFittedText(
+                    searchName.c_str(),
+                    50, 140, 20, 400, BLACK
+                );
+
+                bool searchClicked =
+                    BotaoClicado(btnSearch, "BUSCAR", 20);
+
+                bool listClicked =
+                    BotaoClicado(btnList, "LISTAR", 20);
+
+                if (searchClicked || IsKeyPressed(KEY_ENTER)) {
+                    Statistics player{};
+
+                    currentPage = 0;
+                    displayedPlayers.clear();
+
+                    recordsStatus = findPlayer(searchName, player);
+
+                    if (recordsStatus == StatisticsStatus::Success) {
+                        displayedPlayers.push_back(player);
+                    }
+                }
+
+                else if (listClicked) {
+                    searchName.clear();
+                    currentPage = 0;
+                    recordsStatus = listPlayers(displayedPlayers);
+                }
+
+                if (recordsStatus != StatisticsStatus::Success) {
+                    drawStatisticsError(recordsStatus);
+                }
+
+                else if (displayedPlayers.empty()) {
+                    DrawText(
+                        "Nenhum jogador cadastrado.",
+                        40, 190, 20, DARKGRAY
+                    );
+                }
+
+                else {
+                    const std::size_t first =
+                        currentPage * STATISTICS_PAGE_SIZE;
+
+                    int y = 190;
+
+                    for (std::size_t i = first;
+                         i < displayedPlayers.size() &&
+                         i < first + STATISTICS_PAGE_SIZE;
+                         i++) {
+
+                        drawStatisticsRecord(displayedPlayers[i], y);
+
+                        y += 80;
+                    }
+
+                    drawPageNavigation(
+                        currentPage,
+                        displayedPlayers.size(),
+                        STATISTICS_PAGE_SIZE
+                    );
+                }
+
+                if (BotaoClicado(btnVoltar, "VOLTAR", 20)) {
+                    telaAtual = TELA_MENU;
+                }
+            } break;
+
             case TELA_RANKING: {
                 DrawText("RANKING", 320, 90, 32, DARKGREEN);
-                DrawText("1. Jogador A - 1500 pts", 250, 190, 22, BLACK);
-                DrawText("2. Jogador B - 1200 pts", 250, 230, 22, BLACK);
-                DrawText("3. Jogador C -  900 pts", 250, 270, 22, BLACK);
+
+                if (recordsStatus != StatisticsStatus::Success) {
+                    drawStatisticsError(recordsStatus);
+                }
+
+                else if (displayedPlayers.empty()) {
+                    DrawText(
+                        "Nenhum jogador cadastrado.",
+                        40, 190, 20, DARKGRAY
+                    );
+                }
+
+                else {
+                    const std::size_t first =
+                        currentPage * RANKING_PAGE_SIZE;
+
+                    int y = 160;
+
+                    for (std::size_t i = first;
+                         i < displayedPlayers.size() &&
+                         i < first + RANKING_PAGE_SIZE;
+                         i++) {
+
+                        const Statistics& player = displayedPlayers[i];
+
+                        DrawText(
+                            TextFormat("%d.", static_cast<int>(i + 1)),
+                            40, y, 22, BLACK
+                        );
+
+                        drawFittedText(
+                            player.name,
+                            100, y, 22, 460, BLACK
+                        );
+
+                        DrawText(
+                            TextFormat("%d pts", player.highestScore),
+                            590, y, 20, BLACK
+                        );
+
+                        y += 45;
+                    }
+
+                    drawPageNavigation(
+                        currentPage,
+                        displayedPlayers.size(),
+                        RANKING_PAGE_SIZE
+                    );
+                }
 
                 if (BotaoClicado(btnVoltar, "VOLTAR", 20)) telaAtual = TELA_MENU;
             } break;
