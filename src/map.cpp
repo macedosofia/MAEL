@@ -17,24 +17,22 @@ bool loadMap(const char* filePath, Map& map) {
             return false;
         }
 
-        if (line.length() != COLS * 3 - 1) {
+        if (line.length() != COLS) {
             return false;
         }
 
         for (int col = 0; col < COLS; col++) {
-            int baseIndex = col * 3;
-            char tens = line[baseIndex];
-            char units = line[baseIndex + 1];
+            char character = line[col];
 
-            if (tens < '0' || tens > '9' || units < '0' || units > '9') {
+            if (character >= '0' && character <= '9') {
+                map.cells[row][col] = character - '0';
+            }
+            else if (character >= 'a' && character <= 'z') {
+                map.cells[row][col] = 10 + (character - 'a');
+            }
+            else {
                 return false;
             }
-
-            if (col < COLS - 1 && line[baseIndex + 2] != ' ') {
-                return false;
-            }
-
-            map.cells[row][col] = (tens - '0') * 10 + (units - '0');
         }
     }
 
