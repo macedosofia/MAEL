@@ -1,6 +1,8 @@
 #include "game.h"
 
 #include "character.h"
+#include "enemy.h"
+#include "enemy_renderer.h"
 #include "game_state.h"
 #include "level_manager.h"
 #include "map.h"
@@ -63,6 +65,16 @@ int runGame() {
         return 1;
     }
 
+    EnemySystem enemies{};
+
+    if (!initializeEnemies(enemies, map, currentLevel,
+                           START_ROW, START_COL)) {
+        std::cerr << "Erro ao inicializar os inimigos!" << std::endl;
+        return 1;
+    }
+
+    EnemySystem initialLevelEnemies = enemies;
+
     InitWindow(windowWidth, windowHeight, "MAEL - O Despertar");
 
     SetTargetFPS(60);
@@ -83,14 +95,20 @@ int runGame() {
 
             updateCharacter(mael, map, moved);
 
-            if (isEletricCamp(map, mael.row, mael.col) &&
+            updateEnemies(enemies, map, mael, GetFrameTime());
+
+            if (mael.energy > 0 &&
+                isEletricCamp(map, mael.row, mael.col) &&
                 (moved || frame == 0)) {
                 applyDamage(mael, ELECTRIC_DAMAGE);
             }
 
             if (processLifeLoss(mael, MAX_ENERGY)) {
                 if (mael.lives > 0) {
-                    resetLevel(map, initialLevelMap, mael, START_ROW, START_COL);
+                    resetLevel(map, initialLevelMap, mael,
+                               START_ROW, START_COL);
+
+                    enemies = initialLevelEnemies;
                 } else {
                     gameState = GameState::GameOver;
                 }
@@ -98,7 +116,9 @@ int runGame() {
 
             if (gameState == GameState::Playing &&
                 isExit(map, mael.row, mael.col)) {
-                gameState = getLevelCompletionState(currentLevel, TOTAL_LEVELS);
+                gameState = getLevelCompletionState(
+                    currentLevel, TOTAL_LEVELS
+                );
             }
         }
         else if (gameState == GameState::PhaseCompleted) {
@@ -128,10 +148,24 @@ int runGame() {
                     return 1;
                 }
 
+                EnemySystem nextEnemies{};
+
+                if (!initializeEnemies(nextEnemies, nextMap, nextLevel,
+                                       START_ROW, START_COL)) {
+                    std::cerr << "Erro ao inicializar os inimigos da fase "
+                              << nextLevel << "!" << std::endl;
+
+                    CloseWindow();
+                    return 1;
+                }
+
                 currentLevel = nextLevel;
 
                 map = nextMap;
                 initialLevelMap = nextMap;
+
+                enemies = nextEnemies;
+                initialLevelEnemies = nextEnemies;
 
                 mael.row = START_ROW;
                 mael.col = START_COL;
@@ -148,6 +182,7 @@ int runGame() {
         ClearBackground(BLACK);
 
         drawMap(map, TILE_SIZE, 0, 0);
+        drawEnemies(enemies, TILE_SIZE, 0, 0);
         drawCharacter(mael, TILE_SIZE, 0, 0);
 
         drawSidePanel(
