@@ -1,5 +1,5 @@
-#include "game.h"
+#include "menu.h"
 
 int main() {
-    return runGame();
+    carregarMenu();
 }
