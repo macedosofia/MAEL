@@ -15,8 +15,8 @@ int runGame() {
     constexpr int TILE_SIZE = 20;
     constexpr int PANEL_WIDTH = 200;
 
-    constexpr int START_ROW = 1;
-    constexpr int START_COL = 1;
+    constexpr int START_ROW = 28;
+    constexpr int START_COL = 15;
 
     constexpr int MAX_ENERGY = 100;
     constexpr int ELECTRIC_DAMAGE = 20;
@@ -51,6 +51,8 @@ int runGame() {
     }
 
     std::cout << "Mapa carregado com sucesso!" << std::endl;
+
+    linkButtonDoor(map, currentLevel);
 
     Map initialLevelMap = map;
 

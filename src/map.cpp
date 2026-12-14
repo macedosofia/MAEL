@@ -17,17 +17,24 @@ bool loadMap(const char* filePath, Map& map) {
             return false;
         }
 
-        if (line.length() != COLS) {
+        if (line.length() != COLS * 3 - 1) {
             return false;
         }
 
         for (int col = 0; col < COLS; col++) {
-            char character = line[col];
-            if (character < '0' || character > '6') {
+            int baseIndex = col * 3;
+            char tens = line[baseIndex];
+            char units = line[baseIndex + 1];
+
+            if (tens < '0' || tens > '9' || units < '0' || units > '9') {
                 return false;
             }
 
-            map.cells[row][col] = character - '0';
+            if (col < COLS - 1 && line[baseIndex + 2] != ' ') {
+                return false;
+            }
+
+            map.cells[row][col] = (tens - '0') * 10 + (units - '0');
         }
     }
 
@@ -50,7 +57,6 @@ bool loadMap(const char* filePath, Map& map) {
     }
 
     return true;
-
 }
 
 bool isInsideMap(int row, int col) {
@@ -63,7 +69,7 @@ bool isWalkable(const Map& map, int row, int col) {
         return false;
     }
 
-    return map.cells[row][col] != TILE_WALL && map.cells[row][col] != TILE_STATION && map.cells[row][col] != TILE_OFF_STATION;
+    return map.cells[row][col] != TILE_WALL && map.cells[row][col] != TILE_STATION && map.cells[row][col] != TILE_OFF_STATION && map.cells[row][col] != TILE_BUTTON && map.cells[row][col] != TILE_CLOSE_DOOR;
 }
 
 bool isExit(const Map& map, int row, int col) {
@@ -89,4 +95,21 @@ bool isRecoveryStation(const Map& map, int row, int col){
     }
 
     return map.cells[row][col] == TILE_STATION;
+}
+
+//usar a coordenada que o interaction usar
+bool isButton(const Map& map, int row, int col){
+    if(!isInsideMap(row, col)){
+        return false;
+    }
+
+    return map.cells[row][col] == TILE_BUTTON;
+}
+
+void openDoor(Map& map, int row, int col){
+    for(int i = 0; i < map.totalLinks; i++){
+        if(map.links[i].col_btn == col && map.links[i].row_btn == row){
+            map.cells[map.links[i].row_door][map.links[i].col_door] = TILE_OPEN_DOOR;
+        }
+    }
 }

@@ -130,4 +130,8 @@ void interact(Map& map, Character& character){
         recoverEnergy(character, 50, 100);
         map.cells[row][col] = TILE_OFF_STATION;
     }
+    else if(isButton(map, row, col)){
+        openDoor(map, row, col);
+    }
+
 }

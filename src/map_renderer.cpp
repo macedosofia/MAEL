@@ -18,6 +18,14 @@ namespace {
                 return PURPLE;
             case 6:
                 return RED;
+            case 7:
+                return BLACK;
+            case 8:
+                return Color{45, 48, 58, 255};
+            case 9:
+                return BROWN;
+            case 10:
+                return RED;
             default:
                 return MAGENTA;
         }
