@@ -51,8 +51,11 @@ add_executable(test_enemy
     test_enemy.cpp
     ../src/enemy.cpp
     ../src/map.cpp
+    ../src/character.cpp
 )
 
 target_include_directories(test_enemy PRIVATE ../include)
+
+target_link_libraries(test_enemy PRIVATE raylib)
 
 add_test(NAME enemy COMMAND test_enemy)

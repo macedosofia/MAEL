@@ -386,6 +386,315 @@ void testMultipleChaserEnemies() {
     assert(enemies[1].col == 10);
 }
 
+void testEnemyPosition() {
+    EnemySystem enemies{};
+
+    enemies.patrolCount = 1;
+    enemies.chaserCount = 1;
+
+    enemies.patrolEnemies[0] = {
+        5, 5,
+        PatrolAxis::Horizontal,
+        1,
+        2, 8,
+        0.5f, 0.0f
+    };
+
+    enemies.chaserEnemies[0] = {
+        10, 10, 5, 0.4f, 0.0f
+    };
+
+    assert(isEnemyAtPosition(enemies, 5, 5));
+    assert(isEnemyAtPosition(enemies, 10, 10));
+    assert(!isEnemyAtPosition(enemies, 3, 3));
+}
+
+void testEmptyEnemySystem() {
+    Map map{};
+    EnemySystem enemies{};
+
+    Character mael{5, 5, 100, 3, 0, 'w'};
+
+    updateEnemies(enemies, map, mael, 1.0f);
+
+    assert(!isEnemyAtPosition(enemies, 5, 5));
+    assert(mael.energy == 100);
+    assert(mael.lives == 3);
+}
+
+void testPatrolEnemyBlockedByEnemy() {
+    Map map{};
+    EnemySystem enemies{};
+
+    enemies.patrolCount = 2;
+
+    enemies.patrolEnemies[0] = {
+        5, 5,
+        PatrolAxis::Horizontal,
+        1,
+        2, 8,
+        0.5f, 0.0f
+    };
+
+    enemies.patrolEnemies[1] = {
+        5, 6,
+        PatrolAxis::Horizontal,
+        -1,
+        2, 8,
+        0.5f, 0.0f
+    };
+
+    movePatrolEnemy(enemies.patrolEnemies[0], map, &enemies);
+
+    assert(enemies.patrolEnemies[0].col == 5);
+    assert(enemies.patrolEnemies[0].direction == -1);
+    assert(enemies.patrolEnemies[1].col == 6);
+}
+
+void testChaserAlternativeMovementBlockedByEnemy() {
+    Map map{};
+    EnemySystem enemies{};
+
+    enemies.patrolCount = 1;
+    enemies.chaserCount = 1;
+
+    enemies.patrolEnemies[0] = {
+        5, 6,
+        PatrolAxis::Horizontal,
+        1,
+        2, 8,
+        0.5f, 0.0f
+    };
+
+    enemies.chaserEnemies[0] = {
+        5, 5, 5, 0.4f, 0.0f
+    };
+
+    moveChaserEnemy(
+        enemies.chaserEnemies[0],
+        map,
+        7, 8,
+        &enemies
+    );
+
+    assert(enemies.chaserEnemies[0].row == 6);
+    assert(enemies.chaserEnemies[0].col == 5);
+}
+
+void testEnemySystemUpdate() {
+    Map map{};
+    EnemySystem enemies{};
+
+    enemies.patrolCount = 1;
+    enemies.chaserCount = 1;
+
+    enemies.patrolEnemies[0] = {
+        5, 5,
+        PatrolAxis::Horizontal,
+        1,
+        2, 8,
+        0.5f, 0.0f
+    };
+
+    enemies.chaserEnemies[0] = {
+        10, 10, 5, 0.4f, 0.0f
+    };
+
+    Character mael{10, 13, 100, 3, 0, 'w'};
+
+    updateEnemies(enemies, map, mael, 0.5f);
+
+    assert(enemies.patrolEnemies[0].col == 6);
+    assert(enemies.chaserEnemies[0].col == 11);
+    assert(mael.energy == 100);
+    assert(mael.lives == 3);
+}
+
+void testNoEnemyCollision() {
+    EnemySystem enemies{};
+
+    enemies.chaserCount = 1;
+    enemies.chaserEnemies[0] = {
+        5, 5, 5, 0.4f, 0.0f
+    };
+
+    Character mael{5, 6, 100, 3, 0, 'w'};
+
+    assert(!checkEnemyCollision(enemies, mael));
+    assert(mael.energy == 100);
+    assert(mael.lives == 3);
+}
+
+void testPlayerMovesIntoEnemy() {
+    Map map{};
+    EnemySystem enemies{};
+
+    enemies.patrolCount = 1;
+
+    enemies.patrolEnemies[0] = {
+        5, 6,
+        PatrolAxis::Horizontal,
+        1,
+        2, 8,
+        0.5f, 0.0f
+    };
+
+    Character mael{5, 5, 75, 3, 0, 'd'};
+
+    moveCharacter(mael, map, 0, 1, 'd');
+
+    updateEnemies(enemies, map, mael, 0.5f);
+
+    assert(mael.energy == 0);
+    assert(mael.lives == 3);
+
+    // The collision must be detected before the enemy moves.
+    assert(enemies.patrolEnemies[0].col == 6);
+}
+
+void testPatrolEnemyMovesIntoPlayer() {
+    Map map{};
+    EnemySystem enemies{};
+
+    enemies.patrolCount = 1;
+
+    enemies.patrolEnemies[0] = {
+        5, 5,
+        PatrolAxis::Horizontal,
+        1,
+        2, 8,
+        0.5f, 0.0f
+    };
+
+    Character mael{5, 6, 100, 3, 0, 'w'};
+
+    updateEnemies(enemies, map, mael, 0.5f);
+
+    assert(enemies.patrolEnemies[0].col == 6);
+    assert(mael.energy == 0);
+    assert(mael.lives == 3);
+}
+
+void testChaserEnemyMovesIntoPlayer() {
+    Map map{};
+    EnemySystem enemies{};
+
+    enemies.chaserCount = 1;
+
+    enemies.chaserEnemies[0] = {
+        5, 5, 5, 0.4f, 0.0f
+    };
+
+    Character mael{5, 6, 100, 3, 0, 'w'};
+
+    updateEnemies(enemies, map, mael, 0.4f);
+
+    assert(enemies.chaserEnemies[0].col == 6);
+    assert(mael.energy == 0);
+    assert(mael.lives == 3);
+}
+
+void testLethalCollisionCausesLifeLoss() {
+    EnemySystem enemies{};
+
+    enemies.chaserCount = 1;
+
+    enemies.chaserEnemies[0] = {
+        5, 5, 5, 0.4f, 0.0f
+    };
+
+    Character mael{5, 5, 25, 3, 0, 'w'};
+
+    assert(checkEnemyCollision(enemies, mael));
+    assert(mael.energy == 0);
+
+    assert(processLifeLoss(mael, 100));
+
+    assert(mael.lives == 2);
+    assert(mael.energy == 100);
+}
+
+void testLethalCollisionOnLastLife() {
+    EnemySystem enemies{};
+
+    enemies.chaserCount = 1;
+
+    enemies.chaserEnemies[0] = {
+        5, 5, 5, 0.4f, 0.0f
+    };
+
+    Character mael{5, 5, 100, 1, 0, 'w'};
+
+    assert(checkEnemyCollision(enemies, mael));
+    assert(processLifeLoss(mael, 100));
+
+    assert(mael.energy == 0);
+    assert(mael.lives == 0);
+}
+
+void testLethalCollisionStopsEnemyUpdate() {
+    Map map{};
+    EnemySystem enemies{};
+
+    enemies.patrolCount = 1;
+    enemies.chaserCount = 1;
+
+    enemies.patrolEnemies[0] = {
+        5, 5,
+        PatrolAxis::Horizontal,
+        1,
+        2, 8,
+        0.5f, 0.0f
+    };
+
+    enemies.chaserEnemies[0] = {
+        5, 8, 5, 0.4f, 0.0f
+    };
+
+    Character mael{5, 6, 100, 3, 0, 'w'};
+
+    updateEnemies(enemies, map, mael, 0.5f);
+
+    assert(mael.energy == 0);
+    assert(enemies.patrolEnemies[0].col == 6);
+
+    // The chaser must not move after the lethal collision.
+    assert(enemies.chaserEnemies[0].col == 8);
+
+    updateEnemies(enemies, map, mael, 0.5f);
+
+    assert(enemies.chaserEnemies[0].col == 8);
+    assert(mael.lives == 3);
+}
+
+void testEnemiesRespectEnergyStations() {
+    Map map{};
+
+    map.cells[5][6] = TILE_STATION;
+    map.cells[5][4] = TILE_OFF_STATION;
+
+    PatrolEnemy enemy{
+        5, 5,
+        PatrolAxis::Horizontal,
+        1,
+        2, 8,
+        0.5f, 0.0f
+    };
+
+    movePatrolEnemy(enemy, map);
+
+    assert(enemy.col == 5);
+    assert(enemy.direction == -1);
+
+    movePatrolEnemy(enemy, map);
+
+    assert(enemy.col == 5);
+    assert(enemy.direction == 1);
+
+    assert(map.cells[5][6] == TILE_STATION);
+    assert(map.cells[5][4] == TILE_OFF_STATION);
+}
+
 int main() {
     testHorizontalMovement();
     testVerticalMovement();
@@ -419,7 +728,23 @@ int main() {
     testChaserMovementInterval();
     testMultipleChaserEnemies();
 
-    std::cout << "All enemy tests passed!\n";
+    testEnemyPosition();
+    testEmptyEnemySystem();
+    testPatrolEnemyBlockedByEnemy();
+    testChaserAlternativeMovementBlockedByEnemy();
+    testEnemySystemUpdate();
+
+    testNoEnemyCollision();
+    testPlayerMovesIntoEnemy();
+    testPatrolEnemyMovesIntoPlayer();
+    testChaserEnemyMovesIntoPlayer();
+    testLethalCollisionCausesLifeLoss();
+    testLethalCollisionOnLastLife();
+    testLethalCollisionStopsEnemyUpdate();
+
+    testEnemiesRespectEnergyStations();
+
+    std::cout << "All enemy system tests passed!\n";
 
     return 0;
 }

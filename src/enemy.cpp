@@ -20,7 +20,21 @@ namespace {
         return true;
     }
 
-    bool tryMoveChaser(ChaserEnemy& enemy, const Map& map, int deltaRow, int deltaCol) {
+    bool canEnemyMove(const Map& map, int row, int col, const EnemySystem* enemies) {
+        if (!isWalkable(map, row, col)) {
+            return false;
+        }
+
+        if (enemies != nullptr && isEnemyAtPosition(*enemies, row, col)) {
+            return false;
+        }
+
+        return true;
+    }
+
+    bool tryMoveChaser(ChaserEnemy& enemy, const Map& map,
+                       int deltaRow, int deltaCol,
+                       const EnemySystem* enemies) {
         if (deltaRow == 0 && deltaCol == 0) {
             return false;
         }
@@ -28,7 +42,7 @@ namespace {
         int nextRow = enemy.row + deltaRow;
         int nextCol = enemy.col + deltaCol;
 
-        if (!isWalkable(map, nextRow, nextCol)) {
+        if (!canEnemyMove(map, nextRow, nextCol, enemies)) {
             return false;
         }
 
@@ -39,7 +53,25 @@ namespace {
     }
 }
 
-void movePatrolEnemy(PatrolEnemy& enemy, const Map& map) {
+bool isEnemyAtPosition(const EnemySystem& enemies, int row, int col) {
+    for (int i = 0; i < enemies.patrolCount; i++) {
+        if (enemies.patrolEnemies[i].row == row &&
+            enemies.patrolEnemies[i].col == col) {
+            return true;
+        }
+    }
+
+    for (int i = 0; i < enemies.chaserCount; i++) {
+        if (enemies.chaserEnemies[i].row == row &&
+            enemies.chaserEnemies[i].col == col) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+void movePatrolEnemy(PatrolEnemy& enemy, const Map& map, const EnemySystem* enemies) {
     int nextRow = enemy.row;
     int nextCol = enemy.col;
 
@@ -59,7 +91,7 @@ void movePatrolEnemy(PatrolEnemy& enemy, const Map& map) {
 
     if (nextPosition < enemy.minLimit ||
         nextPosition > enemy.maxLimit ||
-        !isWalkable(map, nextRow, nextCol)) {
+        !canEnemyMove(map, nextRow, nextCol, enemies)) {
 
         enemy.direction = -enemy.direction;
         return;
@@ -69,9 +101,11 @@ void movePatrolEnemy(PatrolEnemy& enemy, const Map& map) {
     enemy.col = nextCol;
 }
 
-void updatePatrolEnemy(PatrolEnemy& enemy, const Map& map, float deltaTime) {
+void updatePatrolEnemy(PatrolEnemy& enemy, const Map& map,
+                       float deltaTime,
+                       const EnemySystem* enemies) {
     if (isMoveReady(enemy.elapsedTime, enemy.moveInterval, deltaTime)) {
-        movePatrolEnemy(enemy, map);
+        movePatrolEnemy(enemy, map, enemies);
     }
 }
 
@@ -88,7 +122,9 @@ bool isPlayerInRange(const ChaserEnemy& enemy, int playerRow, int playerCol) {
     return distance <= enemy.detectionRange;
 }
 
-void moveChaserEnemy(ChaserEnemy& enemy, const Map& map, int playerRow, int playerCol) {
+void moveChaserEnemy(ChaserEnemy& enemy, const Map& map,
+                     int playerRow, int playerCol,
+                     const EnemySystem* enemies) {
     if (!isPlayerInRange(enemy, playerRow, playerCol)) {
         return;
     }
@@ -112,18 +148,74 @@ void moveChaserEnemy(ChaserEnemy& enemy, const Map& map, int playerRow, int play
     }
 
     if (std::abs(colDifference) >= std::abs(rowDifference)) {
-        if (!tryMoveChaser(enemy, map, 0, deltaCol)) {
-            tryMoveChaser(enemy, map, deltaRow, 0);
+        if (!tryMoveChaser(enemy, map, 0, deltaCol, enemies)) {
+            tryMoveChaser(enemy, map, deltaRow, 0, enemies);
         }
     } else {
-        if (!tryMoveChaser(enemy, map, deltaRow, 0)) {
-            tryMoveChaser(enemy, map, 0, deltaCol);
+        if (!tryMoveChaser(enemy, map, deltaRow, 0, enemies)) {
+            tryMoveChaser(enemy, map, 0, deltaCol, enemies);
         }
     }
 }
 
-void updateChaserEnemy(ChaserEnemy& enemy, const Map& map, int playerRow, int playerCol, float deltaTime) {
+void updateChaserEnemy(ChaserEnemy& enemy, const Map& map,
+                       int playerRow, int playerCol,
+                       float deltaTime,
+                       const EnemySystem* enemies) {
     if (isMoveReady(enemy.elapsedTime, enemy.moveInterval, deltaTime)) {
-        moveChaserEnemy(enemy, map, playerRow, playerCol);
+        moveChaserEnemy(enemy, map, playerRow, playerCol, enemies);
+    }
+}
+
+bool checkEnemyCollision(const EnemySystem& enemies, Character& character) {
+    if (character.energy <= 0 || character.lives <= 0) {
+        return false;
+    }
+
+    if (!isEnemyAtPosition(enemies, character.row, character.col)) {
+        return false;
+    }
+
+    applyDamage(character, character.energy);
+
+    return true;
+}
+
+void updateEnemies(EnemySystem& enemies, const Map& map,
+                   Character& character, float deltaTime) {
+    if (character.energy <= 0 || character.lives <= 0) {
+        return;
+    }
+
+    if (checkEnemyCollision(enemies, character)) {
+        return;
+    }
+
+    for (int i = 0; i < enemies.patrolCount; i++) {
+        updatePatrolEnemy(
+            enemies.patrolEnemies[i],
+            map,
+            deltaTime,
+            &enemies
+        );
+
+        if (checkEnemyCollision(enemies, character)) {
+            return;
+        }
+    }
+
+    for (int i = 0; i < enemies.chaserCount; i++) {
+        updateChaserEnemy(
+            enemies.chaserEnemies[i],
+            map,
+            character.row,
+            character.col,
+            deltaTime,
+            &enemies
+        );
+
+        if (checkEnemyCollision(enemies, character)) {
+            return;
+        }
     }
 }
