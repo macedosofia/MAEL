@@ -8,13 +8,14 @@
 #include "map.h"
 #include "map_renderer.h"
 #include "ui.h"
+#include "assets.h"
 
 #include "raylib.h"
 
 #include <iostream>
 
-int runGame() {
-    constexpr int TILE_SIZE = 20;
+int runGame(const GameAssets& assets) {
+    constexpr int TILE_SIZE = 32;
     constexpr int PANEL_WIDTH = 200;
 
     constexpr int START_ROW = 28;
@@ -27,6 +28,7 @@ int runGame() {
     constexpr int TOTAL_LEVELS = 3;
 
     const int mapWidth = COLS * TILE_SIZE;
+    const int windowWidth = mapWidth + PANEL_WIDTH;
     const int windowHeight = ROWS * TILE_SIZE;
 
     const int messageX = mapWidth + 20;
@@ -44,12 +46,15 @@ int runGame() {
         "FASE 3 - TESTE"
     };
 
+    SetWindowSize(windowWidth, windowHeight);
+
     int currentLevel = 1;
 
     Map map{};
 
     if (!loadMap(levelFiles[currentLevel - 1], map)) {
         std::cerr << "Erro ao carregar o mapa!" << std::endl;
+        SetWindowSize(800, 600);
         return 1;
     }
 
@@ -63,6 +68,7 @@ int runGame() {
 
     if (!isValidStartingPosition(mael, map)) {
         std::cerr << "Posição inicial inválida!" << std::endl;
+        SetWindowSize(800, 600);
         return 1;
     }
 
@@ -71,6 +77,7 @@ int runGame() {
     if (!initializeEnemies(enemies, map, currentLevel,
                            START_ROW, START_COL)) {
         std::cerr << "Erro ao inicializar os inimigos!" << std::endl;
+        SetWindowSize(800, 600);
         return 1;
     }
 
@@ -90,7 +97,7 @@ int runGame() {
             frame = 0;
             seconds++;
         }
-        if(seconds - delta_sec == 10){
+        if(seconds - delta_sec == GAS_TIME && mael.status == 'c'){
             mael.status = 'n';
             delta_sec = 0;
         }
@@ -141,6 +148,7 @@ int runGame() {
                 if (!loadMap(levelFiles[nextLevel - 1], nextMap)) {
                     std::cerr << "Erro ao carregar a próxima fase!"
                               << std::endl;
+                    SetWindowSize(800, 600);
                     return 1;
                 }
 
@@ -152,6 +160,7 @@ int runGame() {
                 if (!isValidStartingPosition(nextCharacter, nextMap)) {
                     std::cerr << "Posição inicial inválida na fase "
                               << nextLevel << "!" << std::endl;
+                    SetWindowSize(800, 600);
                     return 1;
                 }
 
@@ -161,12 +170,14 @@ int runGame() {
                                        START_ROW, START_COL)) {
                     std::cerr << "Erro ao inicializar os inimigos da fase "
                               << nextLevel << "!" << std::endl;
+                    SetWindowSize(800, 600);
                     return 1;
                 }
 
                 currentLevel = nextLevel;
 
                 map = nextMap;
+                linkButtonDoor(map, currentLevel);
                 initialLevelMap = nextMap;
 
                 enemies = nextEnemies;
@@ -186,7 +197,7 @@ int runGame() {
 
         ClearBackground(BLACK);
 
-        drawMap(map, TILE_SIZE, 0, 0);
+        drawMap(map, TILE_SIZE, 0, 0, assets);
         drawEnemies(enemies, TILE_SIZE, 0, 0);
         drawCharacter(mael, TILE_SIZE, 0, 0);
 
@@ -238,6 +249,6 @@ int runGame() {
 
         EndDrawing();
     }
-
+    SetWindowSize(800, 600);
     return 0;
 }

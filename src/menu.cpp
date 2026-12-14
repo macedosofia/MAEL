@@ -1,7 +1,10 @@
 #include "menu.h"
 #include "game.h"
 #include "raylib.h"
+#include "assets.h"
 #include<fstream>
+#include <string>
+#include <iostream>
 
 
 typedef enum {
@@ -35,6 +38,14 @@ void carregarMenu() {
     SetExitKey(KEY_NULL);   // ESC não fecha a janela; o jogo usa ESC para voltar ao menu
     SetTargetFPS(60);
 
+    GameAssets assets{};
+    if (!loadGameAssets(assets)) {
+        std::cerr << "Erro ao carregar as texturas!" << std::endl;
+        CloseWindow();
+        return;
+    }
+    std::cout << "Floor: " << assets.floor.width << "x" << assets.floor.height << std::endl; //DEBUG
+
     EstadoTela telaAtual = TELA_MENU;
     bool sair = false;
 
@@ -49,7 +60,7 @@ void carregarMenu() {
 
         // O jogo roda FORA do bloco de desenho do menu e devolve o controle ao terminar
         if (telaAtual == TELA_JOGO) {
-            runGame();
+            runGame(assets);
             telaAtual = TELA_MENU;
             continue;
         }
@@ -126,6 +137,6 @@ void carregarMenu() {
 
         EndDrawing();
     }
-
+    unloadGameAssets(assets);
     CloseWindow();
 }

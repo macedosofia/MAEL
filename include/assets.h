@@ -1,0 +1,20 @@
+#pragma once
+#include "raylib.h"
+
+struct GameAssets {
+    Texture2D floor;
+    Texture2D wall;
+    Texture2D electric;
+    Texture2D onStation;
+    Texture2D offStation;
+    Texture2D button;
+    Texture2D doorClosed;
+    Texture2D doorOpen;
+    Texture2D exit;
+    Texture2D player;
+    Texture2D gas;
+};
+
+bool loadGameAssets(GameAssets& assets);
+
+void unloadGameAssets(GameAssets& assets);
