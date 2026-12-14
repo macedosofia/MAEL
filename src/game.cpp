@@ -8,7 +8,7 @@
 #include "map.h"
 #include "map_renderer.h"
 #include "ui.h"
-
+#include "tower.h"
 #include "raylib.h"
 
 #include <iostream>
@@ -76,6 +76,15 @@ int runGame() {
 
     EnemySystem initialLevelEnemies = enemies;
 
+    TowerSystem towers{};
+
+    if (!initializeTowers(towers, map)) {
+        std::cerr << "Erro ao inicializar as torres!" << std::endl;
+        return 1;
+    }
+
+    TowerSystem initialLevelTowers = towers;
+
     GameState gameState = GameState::Playing;
 
     int frame = 0;
@@ -102,6 +111,10 @@ int runGame() {
 
             updateEnemies(enemies, map, mael, GetFrameTime());
 
+            if (mael.energy > 0) {
+                updateTowers(towers, mael, GetFrameTime());
+            }
+
             if (mael.energy > 0 &&
                 isEletricCamp(map, mael.row, mael.col) &&
                 (moved || frame == 0)) {
@@ -120,6 +133,7 @@ int runGame() {
                                START_ROW, START_COL);
 
                     enemies = initialLevelEnemies;
+                    towers = initialLevelTowers;
                 } else {
                     gameState = GameState::GameOver;
                 }
@@ -164,6 +178,13 @@ int runGame() {
                     return 1;
                 }
 
+                TowerSystem nextTowers{};
+
+                if (!initializeTowers(nextTowers, nextMap)) {
+                    std::cerr << "Erro ao inicializar as torres da fase " << nextLevel << "!" << std::endl;
+                    return 1;
+                    }
+
                 currentLevel = nextLevel;
 
                 map = nextMap;
@@ -171,6 +192,9 @@ int runGame() {
 
                 enemies = nextEnemies;
                 initialLevelEnemies = nextEnemies;
+
+                towers = nextTowers;
+                initialLevelTowers = nextTowers;
 
                 mael.row = START_ROW;
                 mael.col = START_COL;
@@ -187,6 +211,7 @@ int runGame() {
         ClearBackground(BLACK);
 
         drawMap(map, TILE_SIZE, 0, 0);
+        drawTowers(towers, TILE_SIZE, 0, 0);
         drawEnemies(enemies, TILE_SIZE, 0, 0);
         drawCharacter(mael, TILE_SIZE, 0, 0);
 

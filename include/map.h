@@ -17,7 +17,7 @@ constexpr int TILE_OFF_STATION = 6;
 constexpr int TILE_CLOSE_DOOR = 7;
 constexpr int TILE_OPEN_DOOR = 8;
 constexpr int TILE_GAS = 9;
-
+constexpr int TILE_TOWER = 10;
 
 struct LinkBtnDoor{
     int row_btn, col_btn;
