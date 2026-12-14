@@ -13,6 +13,7 @@ struct GameAssets {
     Texture2D exit;
     Texture2D player;
     Texture2D gas;
+    Texture2D tower;
 };
 
 bool loadGameAssets(GameAssets& assets);

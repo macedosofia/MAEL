@@ -12,7 +12,7 @@ bool loadGameAssets(GameAssets& assets) {
     assets.exit       = LoadTexture("assets/objects/exit_symbol.png");
     assets.gas       = LoadTexture("assets/objects/vent_grate_floor_steam.png");
     //assets.player     = LoadTexture("assets/mael.png");
-
+    assets.tower     = LoadTexture("assets/objects/tower.png");
     // if (assets.floor.id == 0 || assets.wall.id == 0 || assets.player.id == 0) {
     //     return false;
     // }
@@ -26,6 +26,7 @@ bool loadGameAssets(GameAssets& assets) {
     SetTextureFilter(assets.button, TEXTURE_FILTER_POINT);
     SetTextureFilter(assets.exit, TEXTURE_FILTER_POINT);
     SetTextureFilter(assets.gas, TEXTURE_FILTER_POINT);
+    SetTextureFilter(assets.tower, TEXTURE_FILTER_POINT);
     //SetTextureFilter(assets.player, TEXTURE_FILTER_POINT);
 
 
@@ -43,5 +44,6 @@ void unloadGameAssets(GameAssets& assets) {
     //UnloadTexture(assets.doorOpen);
     UnloadTexture(assets.exit);
     UnloadTexture(assets.gas);
+    UnloadTexture(assets.tower);
     // UnloadTexture(assets.player);
 }
