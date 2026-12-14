@@ -8,7 +8,7 @@
 #include "map.h"
 #include "map_renderer.h"
 #include "ui.h"
-
+#include "tower.h"
 #include "raylib.h"
 
 #include <iostream>
@@ -71,7 +71,7 @@ GameResult runGame() {
 
         return {
             GameOutcome::Error, 0, 0,
-            "Posição inicial invalida!"
+            "Posicao inicial invalida!"
         };
     }
 
@@ -89,12 +89,26 @@ GameResult runGame() {
 
     EnemySystem initialLevelEnemies = enemies;
 
+    TowerSystem towers{};
+
+    if (!initializeTowers(towers, map)) {
+        std::cerr << "Erro ao inicializar as torres!" << std::endl;
+
+        return {
+            GameOutcome::Error, 0, 0,
+            "Erro ao inicializar as torres!"
+        };
+    }
+
+    TowerSystem initialLevelTowers = towers;
+
     GameState gameState = GameState::Playing;
 
     int frame = 0;
     int seconds = 0;
     int delta_sec = 0;
 
+    // ESC returns the game result; closing the window exits the program.
     while (!WindowShouldClose() && !IsKeyPressed(KEY_ESCAPE)) {
         frame++;
 
@@ -114,6 +128,10 @@ GameResult runGame() {
 
             updateEnemies(enemies, map, mael, GetFrameTime());
 
+            if (mael.energy > 0) {
+                updateTowers(towers, mael, GetFrameTime());
+            }
+
             if (mael.energy > 0 &&
                 isEletricCamp(map, mael.row, mael.col) &&
                 (moved || frame == 0)) {
@@ -132,6 +150,7 @@ GameResult runGame() {
                                START_ROW, START_COL);
 
                     enemies = initialLevelEnemies;
+                    towers = initialLevelTowers;
                 } else {
                     gameState = GameState::GameOver;
                 }
@@ -159,7 +178,7 @@ GameResult runGame() {
 
                     return {
                         GameOutcome::Error, 0, 0,
-                        "Erro ao carregar a próxima fase!"
+                        "Erro ao carregar a proxima fase!"
                     };
                 }
 
@@ -174,7 +193,7 @@ GameResult runGame() {
 
                     return {
                         GameOutcome::Error, 0, 0,
-                        "Posicao inicial invalida na proxima fase!"
+                        "Posicao inicial inválida na próxima fase!"
                     };
                 }
 
@@ -187,7 +206,18 @@ GameResult runGame() {
 
                     return {
                         GameOutcome::Error, 0, 0,
-                        "Erro ao inicializar os inimigos da próxima fase!"
+                        "Erro ao inicializar os inimigos da proxima fase!"
+                    };
+                }
+
+                TowerSystem nextTowers{};
+
+                if (!initializeTowers(nextTowers, nextMap)) {
+                    std::cerr << "Erro ao inicializar as torres da fase " << nextLevel << "!" << std::endl;
+
+                    return {
+                        GameOutcome::Error, 0, 0,
+                        "Erro ao inicializar as torres da proxima fase!"
                     };
                 }
 
@@ -197,6 +227,9 @@ GameResult runGame() {
                 initialLevelMap = nextMap;
                 enemies = nextEnemies;
                 initialLevelEnemies = nextEnemies;
+
+                towers = nextTowers;
+                initialLevelTowers = nextTowers;
 
                 mael.row = START_ROW;
                 mael.col = START_COL;
@@ -213,6 +246,7 @@ GameResult runGame() {
         ClearBackground(BLACK);
 
         drawMap(map, TILE_SIZE, 0, 0);
+        drawTowers(towers, TILE_SIZE, 0, 0);
         drawEnemies(enemies, TILE_SIZE, 0, 0);
         drawCharacter(mael, TILE_SIZE, 0, 0);
 
@@ -248,7 +282,7 @@ GameResult runGame() {
             drawGameOverMessage(messageX, messageY);
 
             DrawText(
-                "ESC: estatísticas",
+                "ESC: estatisticas",
                 messageX,
                 messageY + 35,
                 14,

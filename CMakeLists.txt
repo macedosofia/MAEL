@@ -32,6 +32,7 @@ add_executable(MAEL
     src/enemy_renderer.cpp
     src/menu.cpp
     src/statistics.cpp
+    src/tower.cpp
 )
 
 target_include_directories(MAEL PRIVATE include)
