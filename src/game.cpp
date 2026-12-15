@@ -9,12 +9,14 @@
 #include "map_renderer.h"
 #include "ui.h"
 #include "tower.h"
+#include "assets.h"
+
 #include "raylib.h"
 
 #include <iostream>
 
-GameResult runGame() {
-    constexpr int TILE_SIZE = 20;
+GameResult runGame(const GameAssets& assets) {
+    constexpr int TILE_SIZE = 32;
     constexpr int PANEL_WIDTH = 200;
 
     constexpr int START_ROW = 28;
@@ -31,6 +33,7 @@ GameResult runGame() {
     };
 
     const int mapWidth = COLS * TILE_SIZE;
+    const int windowWidth = mapWidth + PANEL_WIDTH;
     const int windowHeight = ROWS * TILE_SIZE;
 
     const int messageX = mapWidth + 20;
@@ -47,6 +50,8 @@ GameResult runGame() {
         "INVASÃO",
         "A DESCOBERTA"
     };
+
+    SetWindowSize(windowWidth, windowHeight);
 
     int currentLevel = 1;
     int completedLevels = 0;
@@ -111,6 +116,7 @@ GameResult runGame() {
     int frame = 0;
     int seconds = 0;
     int delta_sec = 0;
+    bool par = true;
 
     // ESC returns the game result; closing the window exits the program.
     while (!WindowShouldClose() && !IsKeyPressed(KEY_ESCAPE)) {
@@ -120,7 +126,7 @@ GameResult runGame() {
             frame = 0;
             seconds++;
         }
-        if(seconds - delta_sec == 10){
+        if(seconds - delta_sec == GAS_TIME && mael.status == 'c'){
             mael.status = 'n';
             delta_sec = 0;
         }
@@ -138,7 +144,7 @@ GameResult runGame() {
 
             if (mael.energy > 0 &&
                 isEletricCamp(map, mael.row, mael.col) &&
-                (moved || frame == 0)) {
+                moved) {
                 applyDamage(mael, ELECTRIC_DAMAGE);
             }
 
@@ -230,7 +236,9 @@ GameResult runGame() {
                 currentLevel = nextLevel;
 
                 map = nextMap;
-                initialLevelMap = nextMap;
+                linkButtonDoor(map, currentLevel);
+                initialLevelMap = map;
+
                 enemies = nextEnemies;
                 initialLevelEnemies = nextEnemies;
 
@@ -251,8 +259,14 @@ GameResult runGame() {
 
         ClearBackground(BLACK);
 
-        drawMap(map, TILE_SIZE, 0, 0);
-        drawTowers(towers, TILE_SIZE, 0, 0);
+        if(seconds % 2 == 0){
+            par = true;
+        }else{
+            par = false;
+        }
+
+        drawMap(map, TILE_SIZE, 0, 0, assets, par);
+        drawTowers(towers, TILE_SIZE, 0, 0, assets);
         drawEnemies(enemies, TILE_SIZE, 0, 0);
         drawCharacter(mael, TILE_SIZE, 0, 0);
 

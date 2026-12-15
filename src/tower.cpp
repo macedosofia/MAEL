@@ -1,7 +1,7 @@
 #include "tower.h"
 
 #include "raylib.h"
-
+#include "assets.h"
 #include <cstdlib>
 
 bool initializeTowers(TowerSystem& system, const Map& map) {
@@ -46,7 +46,7 @@ void updateTowers(TowerSystem& system, Character& character, float deltaTime) {
     }
 }
 
-void drawTowers(const TowerSystem& system, int tileSize, int offsetX, int offsetY) {
+void drawTowers(const TowerSystem& system, int tileSize, int offsetX, int offsetY, const GameAssets& assets) {
     for (int i = 0; i < system.count; i++) {
         const Tower& tower = system.towers[i];
 
@@ -60,8 +60,8 @@ void drawTowers(const TowerSystem& system, int tileSize, int offsetX, int offset
         // a torre
         int x = offsetX + tower.col * tileSize;
         int y = offsetY + tower.row * tileSize;
-        DrawRectangle(x, y, tileSize, tileSize, ORANGE);
-        DrawRectangleLines(x, y, tileSize, tileSize, DARKGRAY);
+        DrawTexture(assets.button, x, y, WHITE);
+
 
         // barra de carga do timer
         if (tower.timer > 0.0f) {

@@ -2,6 +2,7 @@
 #include "game.h"
 #include "statistics.h"
 #include "raylib.h"
+#include "assets.h"
 
 #include <fstream>
 #include <iostream>
@@ -175,6 +176,14 @@ void carregarMenu() {
     SetExitKey(KEY_NULL);   // ESC não fecha a janela; o jogo usa ESC para voltar ao menu
     SetTargetFPS(60);
 
+    GameAssets assets{};
+    if (!loadGameAssets(assets)) {
+        std::cerr << "Erro ao carregar as texturas!" << std::endl;
+        CloseWindow();
+        return;
+    }
+    std::cout << "Floor: " << assets.tower.width << "x" << assets.floor.height << std::endl; //DEBUG
+
     EstadoTela telaAtual = TELA_MENU;
     bool sair = false;
 
@@ -214,7 +223,11 @@ void carregarMenu() {
 
     while (!WindowShouldClose() && !sair) {
         if (telaAtual == TELA_JOGO) {
-            const GameResult result = runGame();
+            const GameResult result = runGame(assets);
+
+            if (!WindowShouldClose()) {
+                SetWindowSize(largura, altura);
+            }
 
             if (result.outcome == GameOutcome::Error) {
                 menuError = result.errorMessage
@@ -615,5 +628,6 @@ void carregarMenu() {
         EndDrawing();
     }
 
+    unloadGameAssets(assets);
     CloseWindow();
 }

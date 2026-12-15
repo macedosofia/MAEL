@@ -1,6 +1,8 @@
 #ifndef GAME_H
 #define GAME_H
 
+#include "assets.h"
+
 enum class GameOutcome {
     Victory,
     Defeat,
@@ -15,6 +17,6 @@ struct GameResult {
     const char* errorMessage = nullptr;
 };
 
-GameResult runGame();
+GameResult runGame(const GameAssets& assets);
 
 #endif

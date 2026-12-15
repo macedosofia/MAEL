@@ -33,6 +33,7 @@ add_executable(MAEL
     src/menu.cpp
     src/statistics.cpp
     src/tower.cpp
+    src/assets.cpp
 )
 
 target_include_directories(MAEL PRIVATE include)
