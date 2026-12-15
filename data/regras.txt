@@ -36,6 +36,7 @@ Torre de vigilância: causa 10 unidades de dano a cada
 2 segundos consecutivos dentro de seu alcance.
 Patrulheiros: percorrem trajetos delimitados.
 Perseguidores: tentam alcançar o jogador ao detectá-lo.
+
 FASES E PONTUAÇÃO
 
 Fase 1 - O Despertar: 100 pontos pela conclusão.
