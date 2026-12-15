@@ -327,39 +327,47 @@ bool initializeEnemies(EnemySystem& enemies, const Map& map,
     if (level == 2) {
         if (!addPatrolEnemy(
                 initialEnemies, map,
-                {4, 9, PatrolAxis::Horizontal, 1,
-                 5, 15, PATROL_MOVE_INTERVAL, 0.0f},
+                {8, 1, PatrolAxis::Horizontal, 1,
+                 1, 8, PATROL_MOVE_INTERVAL, 0.0f},
                 playerRow, playerCol)) {
             return false;
         }
 
         if (!addPatrolEnemy(
                 initialEnemies, map,
-                {9, 20, PatrolAxis::Vertical, -1,
-                 2, 14, PATROL_MOVE_INTERVAL, 0.0f},
+                {14, 9, PatrolAxis::Vertical, 1,
+                 14, 17, PATROL_MOVE_INTERVAL, 0.0f},
+                playerRow, playerCol)) {
+            return false;
+        }
+
+        if (!addPatrolEnemy(
+                initialEnemies, map,
+                {5, 9, PatrolAxis::Horizontal, 1,
+                 9, 19, PATROL_MOVE_INTERVAL, 0.0f},
                 playerRow, playerCol)) {
             return false;
         }
     } else if (level == 3) {
         if (!addPatrolEnemy(
                 initialEnemies, map,
-                {8, 6, PatrolAxis::Horizontal, 1,
-                 2, 12, PATROL_MOVE_INTERVAL, 0.0f},
+                {26, 14, PatrolAxis::Horizontal, 1,
+                 14, 28, PATROL_MOVE_INTERVAL, 0.0f},
                 playerRow, playerCol)) {
             return false;
         }
 
         if (!addPatrolEnemy(
                 initialEnemies, map,
-                {18, 10, PatrolAxis::Vertical, -1,
-                 12, 24, PATROL_MOVE_INTERVAL, 0.0f},
+                {20, 1, PatrolAxis::Horizontal, 1,
+                 1, 13, PATROL_MOVE_INTERVAL, 0.0f},
                 playerRow, playerCol)) {
             return false;
         }
 
         if (!addChaserEnemy(
                 initialEnemies, map,
-                {11, 3, CHASER_DETECTION_RANGE,
+                {20, 25, CHASER_DETECTION_RANGE,
                  CHASER_MOVE_INTERVAL, 0.0f},
                 playerRow, playerCol)) {
             return false;
@@ -367,7 +375,23 @@ bool initializeEnemies(EnemySystem& enemies, const Map& map,
 
         if (!addChaserEnemy(
                 initialEnemies, map,
-                {20, 4, CHASER_DETECTION_RANGE,
+                {14, 18, CHASER_DETECTION_RANGE,
+                 CHASER_MOVE_INTERVAL, 0.0f},
+                playerRow, playerCol)) {
+            return false;
+        }
+
+        if (!addChaserEnemy(
+                initialEnemies, map,
+                {3, 7, CHASER_DETECTION_RANGE,
+                 CHASER_MOVE_INTERVAL, 0.0f},
+                playerRow, playerCol)) {
+            return false;
+        }
+
+        if (!addChaserEnemy(
+                initialEnemies, map,
+                {4, 27, CHASER_DETECTION_RANGE,
                  CHASER_MOVE_INTERVAL, 0.0f},
                 playerRow, playerCol)) {
             return false;
