@@ -1,0 +1,52 @@
+ROTEIRO
+
+MAEL é um jogo ambientado em um mundo pós-apocalíptico
+dominado por máquinas e inteligências artificiais.
+
+O jogador controla Mael, um protagonista que enfrenta os
+perigos desse mundo enquanto descobre a verdade
+sobre sua identidade.
+
+OBJETIVO
+
+Alcance a saída verde de cada fase.
+Conclua as três fases para vencer o jogo.
+CONTROLES E SOBREVIVÊNCIA
+
+WASD ou setas: movimentar uma célula por comando.
+E ou Z: interagir com o elemento à sua frente.
+ENTER: avançar após concluir uma fase.
+ESC: encerrar a partida.
+
+O jogador começa com 3 vidas e 100 unidades de energia.
+Paredes e portas fechadas bloqueiam a passagem.
+Ao perder toda a energia, o jogador perde uma vida.
+Se ainda houver vidas, a fase será reiniciada
+com a energia restaurada.
+A partida termina quando todas as vidas são perdidas.
+OBSTÁCULOS
+
+Campo elétrico: causa 20 unidades de dano.
+Estação de energia: recupera até 50 unidades,
+respeitando o limite de 100 e o uso único por tentativa.
+Botões: abrem as portas correspondentes.
+Vazamento de gás: causa 10 unidades de dano
+e inverte temporariamente os controles.
+Torre de vigilância: causa 10 unidades de dano a cada
+2 segundos consecutivos dentro de seu alcance.
+Patrulheiros: percorrem trajetos delimitados.
+Perseguidores: tentam alcançar o jogador ao detectá-lo.
+
+FASES E PONTUAÇÃO
+
+Fase 1 - O Despertar: 100 pontos pela conclusão.
+Fase 2 - Invasão: 200 pontos, com patrulheiros.
+Fase 3 - A Descoberta: 300 pontos, com patrulheiros
+e perseguidores.
+
+O contato com inimigos provoca a perda de uma vida.
+A pontuação máxima por partida é de 600 pontos.
+Perder vidas não reduz a pontuação acumulada.
+Partidas interrompidas contam como derrotas,
+preservando os pontos e as fases concluídas.
+Partidas encerradas por erros técnicos não são registradas.
