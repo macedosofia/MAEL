@@ -3,21 +3,15 @@
 #include "statistics.h"
 #include "raylib.h"
 #include "assets.h"
+#include "menu/menu_renderer.h"
+#include "menu/menu_theme.h"
 
-#include <algorithm>
 #include <fstream>
 #include <iostream>
 #include <string>
 #include <vector>
 
-constexpr int MENU_WIDTH = 800;
-constexpr int MENU_HEIGHT = 600;
-
-constexpr Color BUTTON_COLOR = {188, 100, 132, 255};
-constexpr Color BUTTON_HOVER_COLOR = {140, 36, 76, 255};
-
-constexpr int BACKGROUND_BLUR = 10;
-constexpr Color SECONDARY_OVERLAY_COLOR = {0, 0, 0, 140};
+using namespace MenuTheme;
 
 typedef enum {
     TELA_MENU,
@@ -29,97 +23,9 @@ typedef enum {
     TELA_STATISTICS
 } EstadoTela;
 
-static Rectangle getMenuViewport() {
-    const float screenWidth = GetScreenWidth();
-    const float screenHeight = GetScreenHeight();
-
-    const float scale = std::min(
-        screenWidth / MENU_WIDTH,
-        screenHeight / MENU_HEIGHT
-    );
-
-    const float width = MENU_WIDTH * scale;
-    const float height = MENU_HEIGHT * scale;
-
-    return {
-        (screenWidth - width) / 2.0f,
-        (screenHeight - height) / 2.0f,
-        width,
-        height
-    };
-}
-
-static void drawMenuBackground(const Texture2D& background) {
-    const float screenWidth = GetScreenWidth();
-    const float screenHeight = GetScreenHeight();
-
-    const float scale = std::max(
-        screenWidth / background.width,
-        screenHeight / background.height
-    );
-
-    if (scale <= 0.0f) {
-        return;
-    }
-
-    const float sourceWidth = screenWidth / scale;
-    const float sourceHeight = screenHeight / scale;
-
-    Rectangle source = {
-        (background.width - sourceWidth) / 2.0f,
-        (background.height - sourceHeight) / 2.0f,
-        sourceWidth,
-        sourceHeight
-    };
-
-    Rectangle destination = {
-        0.0f, 0.0f,
-        screenWidth,
-        screenHeight
-    };
-
-    DrawTexturePro(
-        background,
-        source,
-        destination,
-        {0.0f, 0.0f},
-        0.0f,
-        WHITE
-    );
-}
-
-static Vector2 getMenuMousePosition() {
-    const Vector2 mouse = GetMousePosition();
-    const Rectangle viewport = getMenuViewport();
-
-    if (viewport.width <= 0 || viewport.height <= 0) {
-        return {-1.0f, -1.0f};
-    }
-
-    return {
-        (mouse.x - viewport.x) * MENU_WIDTH / viewport.width,
-        (mouse.y - viewport.y) * MENU_HEIGHT / viewport.height
-    };
-}
-
-static bool BotaoClicado(Rectangle area, const char* texto, int tamanhoFonte) {
-    Vector2 mouse = getMenuMousePosition();
-    bool hover = CheckCollisionPointRec(mouse, area);
-    bool clicado = hover && IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
-
-    DrawRectangleRec(area, hover ? BUTTON_HOVER_COLOR : BUTTON_COLOR);
-    DrawRectangleLinesEx(area, 2.0f, BLACK);
-
-    int larguraTexto = MeasureText(texto, tamanhoFonte);
-    int posX = (int)(area.x + (area.width - larguraTexto) / 2.0f);
-    int posY = (int)(area.y + (area.height - tamanhoFonte) / 2.0f);
-    DrawText(texto, posX, posY, tamanhoFonte, hover ? WHITE : BLACK);
-
-    return clicado;
-}
-
 static void updateNameInput(std::string& name) {
-    constexpr std::size_t MAX_NAME_LENGTH = sizeof(Statistics::name) - 1;
+    constexpr std::size_t MAX_NAME_LENGTH =
+        sizeof(Statistics::name) - 1;
 
     int codepoint = GetCharPressed();
 
@@ -150,64 +56,19 @@ static void updateNameInput(std::string& name) {
     }
 }
 
-static void drawFittedText(const char* text, int x, int y,
-                           int fontSize, int maxWidth, Color color) {
-    while (fontSize > 1 && MeasureText(text, fontSize) > maxWidth) {
-        fontSize--;
-    }
-
-    DrawText(text, x, y, fontSize, color);
-}
-
-static void drawCenteredText(const char* text, int y,
-                             int fontSize, Color color) {
-    const int textWidth = MeasureText(text, fontSize);
-    const int x = (MENU_WIDTH - textWidth) / 2;
-
-    DrawText(text, x, y, fontSize, color);
-}
-
-static void drawPageNavigation(std::size_t& page,
-                               std::size_t recordCount,
-                               std::size_t pageSize,
-                               Color textColor = DARKGRAY) {
-    if (recordCount == 0) {
-        return;
-    }
-
-    const std::size_t totalPages =
-        (recordCount - 1) / pageSize + 1;
-
-    Rectangle previousButton = { 230, 510, 130, 45 };
-    Rectangle nextButton     = { 590, 510, 130, 45 };
-
-    if (page > 0 &&
-        BotaoClicado(previousButton, "ANTERIOR", 16)) {
-        page--;
-    }
-
-    if (page + 1 < totalPages &&
-        BotaoClicado(nextButton, "PRÓXIMA", 16)) {
-        page++;
-    }
-
-    DrawText(
-        TextFormat("Página %d / %d",
-                   static_cast<int>(page + 1),
-                   static_cast<int>(totalPages)),
-        380, 525, 18, textColor
-    );
-}
-
-static void drawStatisticsRecord(const Statistics& player, int y,
-                                 Color textColor,
-                                 Color secondaryTextColor) {
-    drawFittedText(
+static void drawStatisticsRecord(
+    const MenuRenderer& renderer,
+    const Statistics& player,
+    int y,
+    Color textColor,
+    Color secondaryTextColor
+) {
+    renderer.drawFittedText(
         player.name,
         40, y, 22, 720, textColor
     );
 
-    drawFittedText(
+    renderer.drawFittedText(
         TextFormat(
             "Partidas: %d | Vitorias: %d | Derrotas: %d",
             player.gamesPlayed,
@@ -217,7 +78,7 @@ static void drawStatisticsRecord(const Statistics& player, int y,
         40, y + 25, 18, 720, secondaryTextColor
     );
 
-    drawFittedText(
+    renderer.drawFittedText(
         TextFormat(
             "Maior pontuacao: %d | Fases concluidas: %d",
             player.highestScore,
@@ -229,11 +90,17 @@ static void drawStatisticsRecord(const Statistics& player, int y,
 
 static void drawStatisticsError(StatisticsStatus status) {
     if (status == StatisticsStatus::NotFound) {
-        DrawText("Jogador nao encontrado.", 40, 190, 20, RED);
+        DrawText(
+            "Jogador nao encontrado.",
+            40, 190, 20, RED
+        );
     }
 
     else if (status == StatisticsStatus::InvalidName) {
-        DrawText("Informe um nome valido.", 40, 190, 20, RED);
+        DrawText(
+            "Informe um nome valido.",
+            40, 190, 20, RED
+        );
     }
 
     else if (status != StatisticsStatus::Success) {
@@ -266,69 +133,11 @@ static bool loadRules(std::vector<std::string>& rulesLines) {
     return file.eof() && !file.bad();
 }
 
-void carregarMenu() {
-    const int largura = MENU_WIDTH;
-    const int altura = MENU_HEIGHT;
+static void runMenu(const GameAssets& assets) {
+    MenuRenderer renderer;
 
-    InitWindow(largura, altura, "MAEL - O Despertar");
-    SetExitKey(KEY_NULL);   // ESC não fecha a janela; o jogo usa ESC para voltar ao menu
-    SetTargetFPS(60);
-
-    GameAssets assets{};
-
-    if (!loadGameAssets(assets)) {
-        std::cerr << "Erro ao carregar as texturas!" << std::endl;
-        CloseWindow();
+    if (!renderer.initialize()) {
         return;
-    }
-
-    std::cout << "Floor: " << assets.tower.width << "x" << assets.floor.height << std::endl; //DEBUG
-
-    RenderTexture2D menuTarget =
-        LoadRenderTexture(MENU_WIDTH, MENU_HEIGHT);
-
-    if (!IsRenderTextureValid(menuTarget)) {
-        std::cerr << "Erro ao criar a textura do menu!" << std::endl;
-        unloadGameAssets(assets);
-        CloseWindow();
-        return;
-    }
-
-    SetTextureFilter(menuTarget.texture, TEXTURE_FILTER_BILINEAR);
-
-    Texture2D menuBackground{};
-    Texture2D blurredBackground{};
-
-    Image backgroundImage =
-        LoadImage("assets/menu/menu_background.png");
-
-    if (IsImageValid(backgroundImage)) {
-        menuBackground = LoadTextureFromImage(backgroundImage);
-
-        ImageBlurGaussian(&backgroundImage, BACKGROUND_BLUR);
-
-        blurredBackground = LoadTextureFromImage(backgroundImage);
-
-        UnloadImage(backgroundImage);
-    }
-
-    const bool backgroundLoaded = IsTextureValid(menuBackground);
-    const bool blurredBackgroundLoaded = IsTextureValid(blurredBackground);
-
-    if (backgroundLoaded) {
-        SetTextureFilter(menuBackground, TEXTURE_FILTER_BILINEAR);
-    }
-    else {
-        std::cerr << "Erro ao carregar a imagem de fundo do menu!"
-                  << std::endl;
-    }
-
-    if (blurredBackgroundLoaded) {
-        SetTextureFilter(blurredBackground, TEXTURE_FILTER_BILINEAR);
-    }
-    else {
-        std::cerr << "Erro ao carregar a imagem de fundo desfocada!"
-                  << std::endl;
     }
 
     SetWindowState(FLAG_BORDERLESS_WINDOWED_MODE);
@@ -342,8 +151,12 @@ void carregarMenu() {
     std::string matchMessage;
 
     std::string searchName;
+
     std::vector<Statistics> displayedPlayers;
-    StatisticsStatus recordsStatus = StatisticsStatus::Success;
+
+    StatisticsStatus recordsStatus =
+        StatisticsStatus::Success;
+
     std::size_t currentPage = 0;
 
     std::vector<std::string> rulesLines;
@@ -353,22 +166,22 @@ void carregarMenu() {
     constexpr std::size_t RANKING_PAGE_SIZE = 7;
     constexpr std::size_t RULES_PAGE_SIZE = 13;
 
-    Rectangle btnJogar      = { 250, 180, 300, 55 };
-    Rectangle btnRegras     = { 250, 240, 300, 55 };
-    Rectangle btnStatistics = { 250, 300, 300, 55 };
-    Rectangle btnRanking    = { 250, 360, 300, 55 };
-    Rectangle btnCreditos   = { 250, 420, 300, 55 };
-    Rectangle btnSair       = { 250, 480, 300, 55 };
-    Rectangle btnVoltar     = { 40, 510, 160, 45 };
+    const Rectangle btnJogar      = {250, 180, 300, 55};
+    const Rectangle btnRegras     = {250, 240, 300, 55};
+    const Rectangle btnStatistics = {250, 300, 300, 55};
+    const Rectangle btnRanking    = {250, 360, 300, 55};
+    const Rectangle btnCreditos   = {250, 420, 300, 55};
+    const Rectangle btnSair       = {250, 480, 300, 55};
+    const Rectangle btnVoltar     = {40, 510, 160, 45};
 
-    Rectangle nameBox     = { 80, 210, 640, 50 };
-    Rectangle btnContinue = { 250, 320, 300, 55 };
+    const Rectangle nameBox     = {80, 210, 640, 50};
+    const Rectangle btnContinue = {250, 320, 300, 55};
 
-    Rectangle searchBox   = { 40, 130, 420, 40 };
-    Rectangle btnSearch   = { 480, 130, 130, 40 };
-    Rectangle btnList     = { 630, 130, 130, 40 };
+    const Rectangle searchBox = {40, 130, 420, 40};
+    const Rectangle btnSearch = {480, 130, 130, 40};
+    const Rectangle btnList   = {630, 130, 130, 40};
 
-    Rectangle btnViewRanking = { 630, 55, 130, 40 };
+    const Rectangle btnViewRanking = {630, 55, 130, 40};
 
     while (!WindowShouldClose() && !sair) {
         if (telaAtual == TELA_JOGO) {
@@ -377,7 +190,7 @@ void carregarMenu() {
             const GameResult result = runGame(assets);
 
             if (!WindowShouldClose()) {
-                SetWindowSize(largura, altura);
+                SetWindowSize(MENU_WIDTH, MENU_HEIGHT);
                 SetWindowState(FLAG_BORDERLESS_WINDOWED_MODE);
             }
 
@@ -390,7 +203,8 @@ void carregarMenu() {
                 continue;
             }
 
-            const bool won = result.outcome == GameOutcome::Victory;
+            const bool won =
+                result.outcome == GameOutcome::Victory;
 
             const StatisticsStatus updateStatus =
                 updateStatistics(
@@ -401,7 +215,8 @@ void carregarMenu() {
                 );
 
             if (updateStatus != StatisticsStatus::Success) {
-                menuError = "Erro ao registrar o resultado da partida.";
+                menuError =
+                    "Erro ao registrar o resultado da partida.";
 
                 std::cerr << menuError << std::endl;
 
@@ -414,7 +229,8 @@ void carregarMenu() {
                 continue;
             }
 
-            const char* outcomeText = "Interrompida (derrota)";
+            const char* outcomeText =
+                "Interrompida (derrota)";
 
             if (result.outcome == GameOutcome::Victory) {
                 outcomeText = "Vitoria";
@@ -432,11 +248,13 @@ void carregarMenu() {
 
             searchName = playerName;
             currentPage = 0;
+
             displayedPlayers.clear();
 
             Statistics player{};
 
-            recordsStatus = findPlayer(playerName, player);
+            recordsStatus =
+                findPlayer(playerName, player);
 
             if (recordsStatus == StatisticsStatus::Success) {
                 displayedPlayers.push_back(player);
@@ -445,9 +263,6 @@ void carregarMenu() {
             telaAtual = TELA_STATISTICS;
             continue;
         }
-
-        const bool showBackground =
-            telaAtual == TELA_MENU && backgroundLoaded;
 
         const bool isSecondaryScreen =
             telaAtual == TELA_REGRAS ||
@@ -458,7 +273,7 @@ void carregarMenu() {
 
         const bool showBlurredBackground =
             isSecondaryScreen &&
-            (blurredBackgroundLoaded || backgroundLoaded);
+            renderer.hasSecondaryBackground();
 
         const Color textColor =
             showBlurredBackground ? WHITE : BLACK;
@@ -466,53 +281,55 @@ void carregarMenu() {
         const Color secondaryTextColor =
             showBlurredBackground ? WHITE : DARKGRAY;
 
-        BeginTextureMode(menuTarget);
-
-        ClearBackground(
-            showBackground || showBlurredBackground
-                ? BLANK
-                : RAYWHITE
-        );
+        renderer.beginFrame(isSecondaryScreen);
 
         switch (telaAtual) {
             case TELA_MENU: {
-                if (BotaoClicado(btnJogar, "JOGAR", 24)) {
+                if (renderer.BotaoClicado(btnJogar, "JOGAR", 24)) {
                     playerName.clear();
                     identificationError.clear();
                     menuError.clear();
                     matchMessage.clear();
+
                     telaAtual = TELA_IDENTIFICATION;
                 }
 
-                if (BotaoClicado(btnRegras, "REGRAS", 24)) {
+                if (renderer.BotaoClicado(btnRegras, "REGRAS", 24)) {
                     currentPage = 0;
                     telaAtual = TELA_REGRAS;
                 }
 
-                if (BotaoClicado(btnStatistics, "ESTATÍSTICAS", 24)) {
+                if (renderer.BotaoClicado(btnStatistics, "ESTATÍSTICAS", 24)) {
                     searchName.clear();
                     matchMessage.clear();
+
                     currentPage = 0;
-                    recordsStatus = listPlayers(displayedPlayers);
+
+                    recordsStatus =
+                        listPlayers(displayedPlayers);
+
                     telaAtual = TELA_STATISTICS;
                 }
 
-                if (BotaoClicado(btnRanking, "RANKING", 24)) {
+                if (renderer.BotaoClicado(btnRanking, "RANKING", 24)) {
                     currentPage = 0;
-                    recordsStatus = getRanking(displayedPlayers);
+
+                    recordsStatus =
+                        getRanking(displayedPlayers);
+
                     telaAtual = TELA_RANKING;
                 }
 
-                if (BotaoClicado(btnCreditos, "CRÉDITOS", 24)) {
+                if (renderer.BotaoClicado(btnCreditos, "CRÉDITOS", 24)) {
                     telaAtual = TELA_CREDITOS;
                 }
 
-                if (BotaoClicado(btnSair, "SAIR", 24)) {
+                if (renderer.BotaoClicado(btnSair, "SAIR", 24)) {
                     sair = true;
                 }
 
                 if (!menuError.empty()) {
-                    drawFittedText(
+                    renderer.drawFittedText(
                         menuError.c_str(),
                         40, 555, 20, 720, RED
                     );
@@ -520,7 +337,7 @@ void carregarMenu() {
             } break;
 
             case TELA_IDENTIFICATION: {
-                drawCenteredText(
+                renderer.drawCenteredText(
                     "IDENTIFICAR JOGADOR",
                     90, 32, BUTTON_COLOR
                 );
@@ -557,11 +374,19 @@ void carregarMenu() {
                     80, 280, 18, secondaryTextColor
                 );
 
-                bool continueClicked =
-                    BotaoClicado(btnContinue, "CONTINUAR", 24);
+                const bool continueClicked =
+                    renderer.BotaoClicado(
+                        btnContinue,
+                        "CONTINUAR",
+                        24
+                    );
 
-                bool backClicked =
-                    BotaoClicado(btnVoltar, "VOLTAR", 20);
+                const bool backClicked =
+                    renderer.BotaoClicado(
+                        btnVoltar,
+                        "VOLTAR",
+                        20
+                    );
 
                 if (backClicked || IsKeyPressed(KEY_ESCAPE)) {
                     telaAtual = TELA_MENU;
@@ -589,7 +414,8 @@ void carregarMenu() {
                     }
 
                     else if (status == StatisticsStatus::InvalidName) {
-                        identificationError = "Informe um nome valido.";
+                        identificationError =
+                            "Informe um nome valido.";
                     }
 
                     else {
@@ -607,7 +433,10 @@ void carregarMenu() {
             } break;
 
             case TELA_REGRAS: {
-                DrawText("REGRAS", 320, 90, 32, BUTTON_COLOR);
+                DrawText(
+                    "REGRAS",
+                    320, 90, 32, BUTTON_COLOR
+                );
 
                 if (!rulesLoaded) {
                     DrawText(
@@ -634,7 +463,7 @@ void carregarMenu() {
                          i < first + RULES_PAGE_SIZE;
                          i++) {
 
-                        drawFittedText(
+                        renderer.drawFittedText(
                             rulesLines[i].c_str(),
                             50, y, 20, 700, textColor
                         );
@@ -642,7 +471,7 @@ void carregarMenu() {
                         y += 27;
                     }
 
-                    drawPageNavigation(
+                    renderer.drawPageNavigation(
                         currentPage,
                         rulesLines.size(),
                         RULES_PAGE_SIZE,
@@ -650,7 +479,7 @@ void carregarMenu() {
                     );
                 }
 
-                if (BotaoClicado(btnVoltar, "VOLTAR", 20)) {
+                if (renderer.BotaoClicado(btnVoltar, "VOLTAR", 20)) {
                     telaAtual = TELA_MENU;
                 }
             } break;
@@ -673,16 +502,24 @@ void carregarMenu() {
                 DrawRectangleRec(searchBox, WHITE);
                 DrawRectangleLinesEx(searchBox, 2.0f, GRAY);
 
-                drawFittedText(
+                renderer.drawFittedText(
                     searchName.c_str(),
                     50, 140, 20, 400, BLACK
                 );
 
-                bool searchClicked =
-                    BotaoClicado(btnSearch, "BUSCAR", 20);
+                const bool searchClicked =
+                    renderer.BotaoClicado(
+                        btnSearch,
+                        "BUSCAR",
+                        20
+                    );
 
-                bool listClicked =
-                    BotaoClicado(btnList, "LISTAR", 20);
+                const bool listClicked =
+                    renderer.BotaoClicado(
+                        btnList,
+                        "LISTAR",
+                        20
+                    );
 
                 if (searchClicked || IsKeyPressed(KEY_ENTER)) {
                     Statistics player{};
@@ -690,7 +527,8 @@ void carregarMenu() {
                     currentPage = 0;
                     displayedPlayers.clear();
 
-                    recordsStatus = findPlayer(searchName, player);
+                    recordsStatus =
+                        findPlayer(searchName, player);
 
                     if (recordsStatus == StatisticsStatus::Success) {
                         displayedPlayers.push_back(player);
@@ -700,7 +538,9 @@ void carregarMenu() {
                 else if (listClicked) {
                     searchName.clear();
                     currentPage = 0;
-                    recordsStatus = listPlayers(displayedPlayers);
+
+                    recordsStatus =
+                        listPlayers(displayedPlayers);
                 }
 
                 if (recordsStatus != StatisticsStatus::Success) {
@@ -727,6 +567,7 @@ void carregarMenu() {
                          i++) {
 
                         drawStatisticsRecord(
+                            renderer,
                             displayedPlayers[i],
                             y,
                             textColor,
@@ -736,7 +577,7 @@ void carregarMenu() {
                         y += 80;
                     }
 
-                    drawPageNavigation(
+                    renderer.drawPageNavigation(
                         currentPage,
                         displayedPlayers.size(),
                         STATISTICS_PAGE_SIZE,
@@ -745,20 +586,23 @@ void carregarMenu() {
                 }
 
                 if (!matchMessage.empty()) {
-                    drawFittedText(
+                    renderer.drawFittedText(
                         matchMessage.c_str(),
                         40, 570, 18, 720,
                         showBlurredBackground ? WHITE : DARKGREEN
                     );
 
-                    if (BotaoClicado(btnViewRanking, "RANKING", 18)) {
+                    if (renderer.BotaoClicado(btnViewRanking, "RANKING", 18)) {
                         currentPage = 0;
-                        recordsStatus = getRanking(displayedPlayers);
+
+                        recordsStatus =
+                            getRanking(displayedPlayers);
+
                         telaAtual = TELA_RANKING;
                     }
                 }
 
-                if (BotaoClicado(btnVoltar, "VOLTAR", 20)) {
+                if (renderer.BotaoClicado(btnVoltar, "VOLTAR", 20)) {
                     telaAtual = TELA_MENU;
                 }
             } break;
@@ -793,27 +637,34 @@ void carregarMenu() {
                          i < first + RANKING_PAGE_SIZE;
                          i++) {
 
-                        const Statistics& player = displayedPlayers[i];
+                        const Statistics& player =
+                            displayedPlayers[i];
 
                         DrawText(
-                            TextFormat("%d.", static_cast<int>(i + 1)),
+                            TextFormat(
+                                "%d.",
+                                static_cast<int>(i + 1)
+                            ),
                             40, y, 22, textColor
                         );
 
-                        drawFittedText(
+                        renderer.drawFittedText(
                             player.name,
                             100, y, 22, 460, textColor
                         );
 
                         DrawText(
-                            TextFormat("%d pts", player.highestScore),
+                            TextFormat(
+                                "%d pts",
+                                player.highestScore
+                            ),
                             590, y, 20, textColor
                         );
 
                         y += 45;
                     }
 
-                    drawPageNavigation(
+                    renderer.drawPageNavigation(
                         currentPage,
                         displayedPlayers.size(),
                         RANKING_PAGE_SIZE,
@@ -821,66 +672,66 @@ void carregarMenu() {
                     );
                 }
 
-                if (BotaoClicado(btnVoltar, "VOLTAR", 20)) {
+                if (renderer.BotaoClicado(btnVoltar, "VOLTAR", 20)) {
                     telaAtual = TELA_MENU;
                 }
             } break;
 
             case TELA_CREDITOS: {
-                drawCenteredText(
+                renderer.drawCenteredText(
                     "CRÉDITOS",
                     75, 36, BUTTON_COLOR
                 );
 
                 // Programming team
-                drawCenteredText(
+                renderer.drawCenteredText(
                     "PROGRAMAÇÃO",
                     150, 24, BUTTON_COLOR
                 );
 
-                drawCenteredText(
+                renderer.drawCenteredText(
                     "Sofia Macêdo",
                     185, 20, textColor
                 );
 
-                drawCenteredText(
+                renderer.drawCenteredText(
                     "Dimitri Franco",
                     215, 20, textColor
                 );
 
-                drawCenteredText(
+                renderer.drawCenteredText(
                     "Guilherme Ramiro",
                     245, 20, textColor
                 );
 
                 // Art team
-                drawCenteredText(
+                renderer.drawCenteredText(
                     "ARTE",
                     290, 24, BUTTON_COLOR
                 );
 
-                drawCenteredText(
+                renderer.drawCenteredText(
                     "Felipe Tinel",
                     325, 20, textColor
                 );
 
-                drawCenteredText(
+                renderer.drawCenteredText(
                     "Luiza Abbehusen",
                     355, 20, textColor
                 );
 
                 // Special thanks
-                drawCenteredText(
+                renderer.drawCenteredText(
                     "AGRADECIMENTO ESPECIAL",
                     400, 24, BUTTON_COLOR
                 );
 
-                drawCenteredText(
+                renderer.drawCenteredText(
                     "Professora Maria Inês V. Restovic",
                     435, 20, textColor
                 );
 
-                if (BotaoClicado(btnVoltar, "VOLTAR", 20)) {
+                if (renderer.BotaoClicado(btnVoltar, "VOLTAR", 20)) {
                     telaAtual = TELA_MENU;
                 }
             } break;
@@ -889,57 +740,38 @@ void carregarMenu() {
                 break; // tratado no início do loop
         }
 
-        EndTextureMode();
+        renderer.endFrame();
+    }
+}
 
-        BeginDrawing();
+void carregarMenu() {
+    InitWindow(
+        MENU_WIDTH,
+        MENU_HEIGHT,
+        "MAEL - O Despertar"
+    );
 
-        ClearBackground(RAYWHITE);
+    SetExitKey(KEY_NULL);   // ESC não fecha a janela; o jogo usa ESC para voltar ao menu
+    SetTargetFPS(60);
 
-        if (showBackground) {
-            drawMenuBackground(menuBackground);
-        }
-        else if (showBlurredBackground) {
-            drawMenuBackground(
-                blurredBackgroundLoaded
-                    ? blurredBackground
-                    : menuBackground
-            );
+    GameAssets assets{};
 
-            DrawRectangle(
-                0,
-                0,
-                GetScreenWidth(),
-                GetScreenHeight(),
-                SECONDARY_OVERLAY_COLOR
-            );
-        }
+    if (!loadGameAssets(assets)) {
+        std::cerr << "Erro ao carregar as texturas!"
+                  << std::endl;
 
-        DrawTexturePro(
-            menuTarget.texture,
-            {
-                0.0f,
-                0.0f,
-                static_cast<float>(MENU_WIDTH),
-                -static_cast<float>(MENU_HEIGHT)
-            },
-            getMenuViewport(),
-            {0.0f, 0.0f},
-            0.0f,
-            WHITE
-        );
-
-        EndDrawing();
+        CloseWindow();
+        return;
     }
 
-    if (backgroundLoaded) {
-        UnloadTexture(menuBackground);
-    }
+    std::cout << "Floor: "
+              << assets.tower.width
+              << "x"
+              << assets.floor.height
+              << std::endl; //DEBUG
 
-    if (blurredBackgroundLoaded) {
-        UnloadTexture(blurredBackground);
-    }
+    runMenu(assets);
 
-    UnloadRenderTexture(menuTarget);
     unloadGameAssets(assets);
     CloseWindow();
 }
