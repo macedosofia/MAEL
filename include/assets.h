@@ -15,6 +15,8 @@ struct GameAssets {
     Texture2D gas;
     Texture2D gas_off;
     Texture2D tower;
+    Texture2D patrol;
+    Texture2D chaser;
 };
 
 bool loadGameAssets(GameAssets& assets);

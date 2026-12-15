@@ -59,9 +59,9 @@ void drawMap(const Map& map, int tileSize, int offsetX, int offsetY, const GameA
                     DrawTexture(assets.floor, screenX, screenY, WHITE);
                     break;
 
-                default:
-                    DrawRectangle(screenX, screenY, tileSize, tileSize, MAGENTA);
-                    break;
+                // default:
+                //     DrawRectangle(screenX, screenY, tileSize, tileSize, MAGENTA);
+                //     break;
             }
         }
     }

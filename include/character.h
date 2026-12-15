@@ -1,6 +1,7 @@
 #ifndef CHARACTER_H
 #define CHARACTER_H
 
+#include "assets.h"
 #include "map.h"
 
 struct Character {
@@ -15,7 +16,7 @@ struct Character {
 
 bool isValidStartingPosition(const Character& character, const Map& map);
 
-void drawCharacter(const Character& character, int tileSize, int offsetX, int offsetY);
+void drawCharacter(const Character& character, int tileSize, int offsetX, int offsetY, const GameAssets& assets);
 
 void moveCharacter(Character& character, const Map& map, int deltaRow, int deltaCol, char direction);
 

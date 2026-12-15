@@ -1,4 +1,5 @@
 #include "character.h"
+#include "assets.h"
 #include "raylib.h"
 
 bool isValidStartingPosition(const Character& character, const Map& map) {
@@ -9,15 +10,31 @@ bool isValidStartingPosition(const Character& character, const Map& map) {
     return map.cells[character.row][character.col] == TILE_EMPTY;
 }
 
-void drawCharacter(const Character& character, int tileSize, int offsetX, int offsetY) {
-    const int padding = tileSize / 5;
+void drawCharacter(const Character& character, int tileSize, int offsetX, int offsetY, const GameAssets& assets) {
+    float rotation = 0.0f;
+    switch (character.direction) { 
+        case 'd': rotation = 0.0f;  break;
+        case 's': rotation = 90.0f; break;
+        case 'a': rotation = 180.0f; break;
+        case 'w': rotation = 270.0f;   break;
+    }
+    float halfTile = tileSize / 2.0f;
+    Rectangle source = {
+        0.0f,
+        0.0f,
+        static_cast<float>(assets.player.width),
+        static_cast<float>(assets.player.height)
+    };
+    Rectangle dest = {
+        offsetX + character.col * tileSize + halfTile,
+        offsetY + character.row * tileSize + halfTile,
+        static_cast<float>(tileSize),
+        static_cast<float>(tileSize)
+    };
 
-    const int x = offsetX + character.col * tileSize + padding;
-    const int y = offsetY + character.row * tileSize + padding;
+    Vector2 origin = { halfTile, halfTile };
 
-    const int size = tileSize - 2 * padding;
-
-    DrawRectangle(x, y, size, size, SKYBLUE);
+    DrawTexturePro(assets.player, source, dest, origin, rotation, WHITE);
 }
 
 void moveCharacter(Character& character, const Map& map,

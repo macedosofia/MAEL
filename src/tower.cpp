@@ -60,7 +60,7 @@ void drawTowers(const TowerSystem& system, int tileSize, int offsetX, int offset
         // a torre
         int x = offsetX + tower.col * tileSize;
         int y = offsetY + tower.row * tileSize;
-        DrawTexture(assets.button, x, y, WHITE);
+        DrawTexture(assets.tower, x, y, WHITE);
 
 
         // barra de carga do timer

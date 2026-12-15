@@ -41,6 +41,8 @@ add_executable(test_level_reset
     test_level_reset.cpp
     ../src/level_manager.cpp
 )
+target_link_libraries(test_level_reset PRIVATE raylib)
+
 
 target_include_directories(test_level_reset PRIVATE ../include)
 

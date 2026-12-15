@@ -232,8 +232,8 @@ int runGame(const GameAssets& assets) {
         }
         drawMap(map, TILE_SIZE, 0, 0, assets, par);
         drawTowers(towers, TILE_SIZE, 0, 0, assets);
-        drawEnemies(enemies, TILE_SIZE, 0, 0);
-        drawCharacter(mael, TILE_SIZE, 0, 0);
+        drawEnemies(enemies, TILE_SIZE, 0, 0, assets);
+        drawCharacter(mael, TILE_SIZE, 0, 0, assets);
 
         drawSidePanel(
             mapWidth,

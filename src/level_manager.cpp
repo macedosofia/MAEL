@@ -19,6 +19,20 @@ void linkButtonDoor(Map& map, int currentLevel){
         map.links[3] = {9, 25, 5, 16, false};
         break;
         case 2:
+        map.totalLinks = 10;
+
+        map.links[0] = {4, 26, 7, 3, false};
+        map.links[1] = {4, 26, 7, 4, false};
+        map.links[2] = {4, 26, 7, 5, false};
+
+        map.links[3] = {5, 4, 3, 11, false};
+        map.links[4] = {5, 4, 3, 12, false};
+        map.links[5] = {5, 4, 3, 13, false};
+        map.links[6] = {5, 4, 3, 14, false};
+        map.links[7] = {5, 4, 3, 15, false};
+        map.links[8] = {5, 4, 3, 16, false};
+        map.links[9] = {5, 4, 3, 17, false};
+
         break;
         case 3:
         break;
