@@ -31,6 +31,9 @@ add_executable(MAEL
     src/enemy.cpp
     src/enemy_renderer.cpp
     src/menu.cpp
+    src/menu/menu_controller.cpp
+    src/menu/menu_renderer.cpp
+    src/menu/menu_screens.cpp
     src/statistics.cpp
     src/tower.cpp
     src/assets.cpp
