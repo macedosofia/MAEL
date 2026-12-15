@@ -15,7 +15,7 @@
 
 #include <iostream>
 
-int runGame(const GameAssets& assets) {
+GameResult runGame(const GameAssets& assets) {
     constexpr int TILE_SIZE = 32;
     constexpr int PANEL_WIDTH = 200;
 
@@ -27,6 +27,10 @@ int runGame(const GameAssets& assets) {
     constexpr int GAS_DAMAGE = 10;
     constexpr int GAS_TIME = 5;
     constexpr int TOTAL_LEVELS = 3;
+
+    constexpr int LEVEL_POINTS[TOTAL_LEVELS] = {
+        100, 200, 300
+    };
 
     const int mapWidth = COLS * TILE_SIZE;
     const int windowWidth = mapWidth + PANEL_WIDTH;
@@ -43,20 +47,24 @@ int runGame(const GameAssets& assets) {
 
     const char* levelNames[TOTAL_LEVELS] = {
         "O DESPERTAR",
-        "FASE 2 - TESTE",
-        "FASE 3 - TESTE"
+        "INVASÃO",
+        "A DESCOBERTA"
     };
 
     SetWindowSize(windowWidth, windowHeight);
 
     int currentLevel = 1;
+    int completedLevels = 0;
 
     Map map{};
 
     if (!loadMap(levelFiles[currentLevel - 1], map)) {
         std::cerr << "Erro ao carregar o mapa!" << std::endl;
-        SetWindowSize(800, 600);
-        return 1;
+
+        return {
+            GameOutcome::Error, 0, 0,
+            "Erro ao carregar o mapa!"
+        };
     }
 
     std::cout << "Mapa carregado com sucesso!" << std::endl;
@@ -69,8 +77,11 @@ int runGame(const GameAssets& assets) {
 
     if (!isValidStartingPosition(mael, map)) {
         std::cerr << "Posição inicial inválida!" << std::endl;
-        SetWindowSize(800, 600);
-        return 1;
+
+        return {
+            GameOutcome::Error, 0, 0,
+            "Posicao inicial invalida!"
+        };
     }
 
     EnemySystem enemies{};
@@ -78,8 +89,11 @@ int runGame(const GameAssets& assets) {
     if (!initializeEnemies(enemies, map, currentLevel,
                            START_ROW, START_COL)) {
         std::cerr << "Erro ao inicializar os inimigos!" << std::endl;
-        SetWindowSize(800, 600);
-        return 1;
+
+        return {
+            GameOutcome::Error, 0, 0,
+            "Erro ao inicializar os inimigos!"
+        };
     }
 
     EnemySystem initialLevelEnemies = enemies;
@@ -88,7 +102,11 @@ int runGame(const GameAssets& assets) {
 
     if (!initializeTowers(towers, map)) {
         std::cerr << "Erro ao inicializar as torres!" << std::endl;
-        return 1;
+
+        return {
+            GameOutcome::Error, 0, 0,
+            "Erro ao inicializar as torres!"
+        };
     }
 
     TowerSystem initialLevelTowers = towers;
@@ -100,7 +118,7 @@ int runGame(const GameAssets& assets) {
     int delta_sec = 0;
     bool par = true;
 
-    // ESC volta ao menu; fechar a janela (X) encerra o programa
+    // ESC returns the game result; closing the window exits the program.
     while (!WindowShouldClose() && !IsKeyPressed(KEY_ESCAPE)) {
         frame++;
 
@@ -150,6 +168,11 @@ int runGame(const GameAssets& assets) {
 
             if (gameState == GameState::Playing &&
                 isExit(map, mael.row, mael.col)) {
+
+                completedLevels++;
+
+                addPoints(mael, LEVEL_POINTS[currentLevel - 1]);
+
                 gameState = getLevelCompletionState(
                     currentLevel, TOTAL_LEVELS
                 );
@@ -164,8 +187,11 @@ int runGame(const GameAssets& assets) {
                 if (!loadMap(levelFiles[nextLevel - 1], nextMap)) {
                     std::cerr << "Erro ao carregar a próxima fase!"
                               << std::endl;
-                    SetWindowSize(800, 600);
-                    return 1;
+
+                    return {
+                        GameOutcome::Error, 0, 0,
+                        "Erro ao carregar a proxima fase!"
+                    };
                 }
 
                 Character nextCharacter = mael;
@@ -176,8 +202,11 @@ int runGame(const GameAssets& assets) {
                 if (!isValidStartingPosition(nextCharacter, nextMap)) {
                     std::cerr << "Posição inicial inválida na fase "
                               << nextLevel << "!" << std::endl;
-                    SetWindowSize(800, 600);
-                    return 1;
+
+                    return {
+                        GameOutcome::Error, 0, 0,
+                        "Posicao inicial inválida na próxima fase!"
+                    };
                 }
 
                 EnemySystem nextEnemies{};
@@ -186,24 +215,29 @@ int runGame(const GameAssets& assets) {
                                        START_ROW, START_COL)) {
                     std::cerr << "Erro ao inicializar os inimigos da fase "
                               << nextLevel << "!" << std::endl;
-                    SetWindowSize(800, 600);
-                    return 1;
-                }
 
+                    return {
+                        GameOutcome::Error, 0, 0,
+                        "Erro ao inicializar os inimigos da proxima fase!"
+                    };
+                }
 
                 TowerSystem nextTowers{};
 
                 if (!initializeTowers(nextTowers, nextMap)) {
                     std::cerr << "Erro ao inicializar as torres da fase " << nextLevel << "!" << std::endl;
-                    return 1;
 
+                    return {
+                        GameOutcome::Error, 0, 0,
+                        "Erro ao inicializar as torres da proxima fase!"
+                    };
                 }
 
                 currentLevel = nextLevel;
 
                 map = nextMap;
                 linkButtonDoor(map, currentLevel);
-                initialLevelMap = nextMap;
+                initialLevelMap = map;
 
                 enemies = nextEnemies;
                 initialLevelEnemies = nextEnemies;
@@ -230,6 +264,7 @@ int runGame(const GameAssets& assets) {
         }else{
             par = false;
         }
+
         drawMap(map, TILE_SIZE, 0, 0, assets, par);
         drawTowers(towers, TILE_SIZE, 0, 0, assets);
         drawEnemies(enemies, TILE_SIZE, 0, 0, assets);
@@ -265,6 +300,14 @@ int runGame(const GameAssets& assets) {
 
         if (gameState == GameState::GameOver) {
             drawGameOverMessage(messageX, messageY);
+
+            DrawText(
+                "ESC: estatisticas",
+                messageX,
+                messageY + 35,
+                14,
+                LIGHTGRAY
+            );
         }
         else if (gameState == GameState::PhaseCompleted) {
             drawLevelCompletedMessage(messageX, messageY);
@@ -279,10 +322,31 @@ int runGame(const GameAssets& assets) {
         }
         else if (gameState == GameState::Victory) {
             drawVictoryMessage(messageX, messageY);
+
+            DrawText(
+                "ESC: estatisticas",
+                messageX,
+                messageY + 35,
+                14,
+                LIGHTGRAY
+            );
         }
 
         EndDrawing();
     }
-    SetWindowSize(800, 600);
-    return 0;
+
+    GameOutcome outcome = GameOutcome::Interrupted;
+
+    if (gameState == GameState::Victory) {
+        outcome = GameOutcome::Victory;
+    }
+    else if (gameState == GameState::GameOver) {
+        outcome = GameOutcome::Defeat;
+    }
+
+    return {
+        outcome,
+        mael.points,
+        completedLevels
+    };
 }
