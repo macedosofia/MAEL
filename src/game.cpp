@@ -118,6 +118,17 @@ GameResult runGame(const GameAssets& assets) {
     int delta_sec = 0;
     bool par = true;
 
+
+    constexpr int TOTAL_DIALOGUES = 3;
+    DialogueLine introDialogue[TOTAL_DIALOGUES] = {
+        {"Dr. Perestroika", "Calma, Mael... Voce esta a salvo no abrigo subterraneo da resistencia.\nVoce sobreviveu a explosao no ataque das maquinas, mas perdeu parte da memoria."},
+        {"Dr. Perestroika", "Para salva-lo, reconstrui seu corpo com proteses e implantes experimentais.\nEles garantem reflexos sobre-humanos, alta resistencia e pouco cansaco."},
+        {"Dr. Perestroika", "O mundo la fora esta em ruinas. Siga pela saida deste abrigo ate a cidade.\nTodos os sobreviventes precisam de voce agora. Tome cuidado!"}
+    };
+
+    int currentDialogue = 0;
+    gameState = GameState::Dialogue;
+
     // ESC returns the game result; closing the window exits the program.
     while (!WindowShouldClose() && !IsKeyPressed(KEY_ESCAPE)) {
         frame++;
@@ -130,8 +141,15 @@ GameResult runGame(const GameAssets& assets) {
             mael.status = 'n';
             delta_sec = 0;
         }
-
-        if (gameState == GameState::Playing) {
+        if(gameState == GameState::Dialogue){
+            if (IsKeyPressed(KEY_ENTER)) {
+                currentDialogue++;
+                if (currentDialogue >= TOTAL_DIALOGUES) {
+                    gameState = GameState::Playing;
+                }
+            }
+        }
+        else if (gameState == GameState::Playing) {
             bool moved = false;
 
             updateCharacter(mael, map, moved);
@@ -297,6 +315,10 @@ GameResult runGame(const GameAssets& assets) {
             mapWidth + 20,
             330
         );
+
+        if (gameState == GameState::Dialogue) {
+            drawDialogueBox(mapWidth, windowHeight, introDialogue[currentDialogue], assets);
+        }
 
         if (gameState == GameState::GameOver) {
             drawGameOverMessage(messageX, messageY);
