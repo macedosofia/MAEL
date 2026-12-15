@@ -16,6 +16,7 @@ bool loadGameAssets(GameAssets& assets) {
     assets.patrol     = LoadTexture("assets/objects/robot_tracked_orange.png");
     assets.chaser     = LoadTexture("assets/objects/robot_red.png");
     assets.player     = LoadTexture("assets/objects/player_idle.png");
+    assets.doctor     = LoadTexture("assets/objects/doctor.png");
 
     if (assets.floor.id == 0 || assets.wall.id == 0 || assets.player.id == 0) {
         return false;
@@ -36,6 +37,7 @@ bool loadGameAssets(GameAssets& assets) {
     SetTextureFilter(assets.patrol, TEXTURE_FILTER_POINT);
     SetTextureFilter(assets.chaser, TEXTURE_FILTER_POINT);
     SetTextureFilter(assets.player, TEXTURE_FILTER_POINT);
+    SetTextureFilter(assets.doctor, TEXTURE_FILTER_POINT);
 
 
     return true;
@@ -57,4 +59,5 @@ void unloadGameAssets(GameAssets& assets) {
     UnloadTexture(assets.patrol);
     UnloadTexture(assets.chaser);
     UnloadTexture(assets.player);
+    UnloadTexture(assets.doctor);
 }

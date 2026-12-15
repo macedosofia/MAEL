@@ -58,3 +58,46 @@ void drawPointsIndicator(int points, int x, int y) {
 void drawVictoryMessage(int x, int y) {
     DrawText("VITÓRIA!", x, y, 24, GOLD);
 }
+
+void drawDialogueBox(int mapWidth, int windowHeight, const DialogueLine& line, const GameAssets& assets) {
+    DrawRectangle(0, 0, mapWidth, windowHeight, Fade(BLACK, 0.45f));
+
+    int boxMargin = 24;
+    int boxHeight = 150;
+    int boxX = boxMargin;
+    int boxY = windowHeight - boxHeight - boxMargin;
+    int boxWidth = mapWidth - (boxMargin * 2);
+
+    if (assets.doctor.id != 0) {
+        float targetHeight = 260.0f;
+        float aspectRatio = static_cast<float>(assets.doctor.width) / assets.doctor.height;
+        float targetWidth = targetHeight * aspectRatio;
+
+        Rectangle source = {
+            0.0f,
+            0.0f,
+            static_cast<float>(assets.doctor.width),
+            static_cast<float>(assets.doctor.height)
+        };
+
+        Rectangle dest = {
+            static_cast<float>(boxX + 16),
+            static_cast<float>(boxY) - targetHeight,
+            targetWidth,
+            targetHeight
+        };
+
+        DrawTexturePro(assets.doctor, source, dest, {0.0f, 0.0f}, 0.0f, WHITE);
+    }
+
+    DrawRectangle(boxX, boxY, boxWidth, boxHeight, Color{20, 22, 28, 240});
+    DrawRectangleLinesEx(
+        Rectangle{(float)boxX, (float)boxY, (float)boxWidth, (float)boxHeight},
+        2.0f,
+        SKYBLUE
+    );
+
+    DrawText(line.speaker, boxX + 20, boxY + 16, 20, SKYBLUE);
+    DrawText(line.text, boxX + 20, boxY + 52, 18, RAYWHITE);
+    DrawText("ENTER: continuar", boxX + boxWidth - 175, boxY + boxHeight - 28, 15, LIGHTGRAY);
+}

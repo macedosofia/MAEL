@@ -1,5 +1,12 @@
+#pragma once
+#include "assets.h"
 #ifndef UI_H
 #define UI_H
+
+struct DialogueLine {
+    const char* speaker;
+    const char* text;
+};
 
 void drawSidePanel(int x, int y,
                    int width, int height,
@@ -16,5 +23,7 @@ void drawGameOverMessage(int x, int y);
 void drawPointsIndicator(int points, int x, int y);
 
 void drawVictoryMessage(int x, int y);
+
+void drawDialogueBox(int mapWidth, int windowHeight, const DialogueLine& line, const GameAssets& assets);
 
 #endif
